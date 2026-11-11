@@ -1,10 +1,10 @@
 #pragma once
 
-#include "atlantis/invariantgraph/violationInvariantNode.hpp"
+#include "atlantis/invariantgraph/invariantNode.hpp"
 
 namespace atlantis::invariantgraph {
 
-class ArrayBoolAndNode : public ViolationInvariantNode {
+class ArrayBoolAndNode : public InvariantNode {
  public:
   ArrayBoolAndNode(InvariantGraph& graph, VarNode& a, VarNode& b,
                    VarNode& output);

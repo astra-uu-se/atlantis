@@ -1,9 +1,9 @@
 #pragma once
 
-#include "atlantis/invariantgraph/violationInvariantNode.hpp"
+#include "atlantis/invariantgraph/invariantNode.hpp"
 
 namespace atlantis::invariantgraph {
-class BoolClauseNode : public ViolationInvariantNode {
+class BoolClauseNode : public InvariantNode {
   size_t _numPosVars;
   propagation::VarViewId _sumVarId{propagation::NULL_ID};
 

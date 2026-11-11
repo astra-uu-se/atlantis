@@ -1,9 +1,9 @@
 #pragma once
 
-#include "atlantis/invariantgraph/violationInvariantNode.hpp"
+#include "atlantis/invariantgraph/invariantNode.hpp"
 
 namespace atlantis::invariantgraph {
-class BoolAllEqualNode : public ViolationInvariantNode {
+class BoolAllEqualNode : public InvariantNode {
   bool _breaksCycle;
   std::optional<bool> _fixedVal{std::nullopt};
 

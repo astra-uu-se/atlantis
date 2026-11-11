@@ -1,6 +1,6 @@
 #pragma once
 
-#include "atlantis/invariantgraph/violationInvariantNode.hpp"
+#include "atlantis/invariantgraph/invariantNode.hpp"
 
 namespace atlantis::invariantgraph {
 
@@ -10,15 +10,15 @@ namespace atlantis::invariantgraph {
  *  Variable \var amount \var relationType the number of occurcences of \var
  *needle in \var vars.
  **/
-class CountRelNode : public ViolationInvariantNode {
+class CountRelNode : public InvariantNode {
   std::optional<Int> _fixedNeedle;
   std::optional<Int> _fixedBound;
   Int _boundOffset{0};
   RelationType _relType;
 
-  [[nodiscard]] VarNode& needle() const;
+  [[nodiscard]] std::shared_ptr<VarNode> needle() const;
   [[nodiscard]] size_t needleIndex() const;
-  [[nodiscard]] VarNode& bound() const;
+  [[nodiscard]] std::shared_ptr<VarNode> bound() const;
   [[nodiscard]] size_t boundIndex() const;
   [[nodiscard]] size_t numInputVars() const;
 

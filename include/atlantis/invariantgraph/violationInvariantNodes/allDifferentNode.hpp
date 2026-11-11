@@ -1,9 +1,9 @@
 #pragma once
 
-#include "atlantis/invariantgraph/violationInvariantNode.hpp"
+#include "atlantis/invariantgraph/invariantNode.hpp"
 
 namespace atlantis::invariantgraph {
-class AllDifferentNode : public ViolationInvariantNode {
+class AllDifferentNode : public InvariantNode {
   std::vector<Int> _seenValues;
 
  public:

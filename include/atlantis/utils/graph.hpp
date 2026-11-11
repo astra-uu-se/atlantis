@@ -58,8 +58,12 @@ public:
     [[nodiscard]] bool isSource() const noexcept;
     [[nodiscard]] bool isSink() const noexcept;
     [[nodiscard]] bool isDynamic() const noexcept;
+    [[nodiscard]] Iterator incomingBegin() const;
+    [[nodiscard]] Iterator incomingEnd(bool includeDynamic = true) const;
     [[nodiscard]] Iterator outgoingBegin() const;
     [[nodiscard]] Iterator outgoingEnd(bool includeDynamic = true) const;
+    [[nodiscard]] const std::vector<size_t>& incomingStatic() const noexcept;
+    [[nodiscard]] const std::vector<size_t>& incomingDynamic() const noexcept;
     [[nodiscard]] const std::vector<size_t>& outgoingStatic() const noexcept;
     [[nodiscard]] const std::vector<size_t>& outgoingDynamic() const noexcept;
 

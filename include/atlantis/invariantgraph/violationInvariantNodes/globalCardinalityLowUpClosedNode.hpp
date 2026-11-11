@@ -1,9 +1,9 @@
 #pragma once
 
-#include "atlantis/invariantgraph/violationInvariantNode.hpp"
+#include "atlantis/invariantgraph/invariantNode.hpp"
 
 namespace atlantis::invariantgraph {
-class GlobalCardinalityLowUpClosedNode : public ViolationInvariantNode {
+class GlobalCardinalityLowUpClosedNode : public InvariantNode {
   std::vector<std::shared_ptr<VarNode>> _inputs;
   std::vector<Int> _cover;
   std::vector<Int> _low;

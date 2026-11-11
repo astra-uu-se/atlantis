@@ -37,8 +37,16 @@ class ArrayElement2dNode : public InvariantNode {
 
   void registerNode(propagation::SolverBase&, SolverMapping&) const override;
 
+  [[nodiscard]] VarNode& rowIdx() noexcept {
+    return *staticInputVarNodes().front();
+  }
+
   [[nodiscard]] const VarNode& rowIdx() const noexcept {
     return *staticInputVarNodes().front();
+  }
+
+  [[nodiscard]] VarNode& colIdx() noexcept {
+    return *staticInputVarNodes().back();
   }
 
   [[nodiscard]] const VarNode& colIdx() const noexcept {

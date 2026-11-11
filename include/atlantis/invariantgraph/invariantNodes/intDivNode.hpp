@@ -28,9 +28,12 @@ class IntDivNode : public InvariantNode {
 
   [[nodiscard]] bool replace() override;
 
-  [[nodiscard]] VarNode& numerator() const noexcept;
-  [[nodiscard]] VarNode& denominator() const noexcept;
-  [[nodiscard]] VarNode& quotient() const noexcept;
+  [[nodiscard]] const VarNode& numerator() const noexcept;
+  [[nodiscard]] VarNode& numerator() noexcept;
+  [[nodiscard]] const VarNode& denominator() const noexcept;
+  [[nodiscard]] VarNode& denominator() noexcept;
+  [[nodiscard]] const VarNode& quotient() const noexcept;
+  [[nodiscard]] VarNode& quotient() noexcept;
 
   [[nodiscard]] std::string dotLangIdentifier() const override;
 };

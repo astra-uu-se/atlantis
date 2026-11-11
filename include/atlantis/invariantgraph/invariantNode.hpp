@@ -23,9 +23,20 @@ class InvariantGraph;  // forward declaration;
  */
 
 class InvariantNode : public std::enable_shared_from_this<InvariantNode> {
-  InvariantNodeState _state{InvariantNodeState::UNINITIALIZED};
   InvariantGraph& _invariantGraph;
+  bool _isReified;
+  bool _shouldHold;
+  InvariantNodeState _state{InvariantNodeState::UNINITIALIZED};
   size_t _mappingId{NULL_NODE_ID};
+
+  explicit InvariantNode(InvariantGraph& graph,
+                         std::vector<std::shared_ptr<VarNode>>&& outputs,
+                         std::vector<std::shared_ptr<VarNode>>&& staticInputs,
+                         std::vector<std::shared_ptr<VarNode>>&& dynamicInputs,
+                         const std::shared_ptr<VarNode>& reifiedViolation,
+                         bool shouldHold);
+
+  void updateReified();
 
  protected:
   std::vector<std::shared_ptr<VarNode>> _outputVarNodes;
@@ -37,25 +48,56 @@ class InvariantNode : public std::enable_shared_from_this<InvariantNode> {
   VarNode& dynamicInputVarNode(size_t) const;
 
   explicit InvariantNode(
-      InvariantGraph& invariantGraph,
+      InvariantGraph& graph,
       std::vector<std::shared_ptr<VarNode>>&& outputIds,
       std::vector<std::shared_ptr<VarNode>>&& staticInputIds = {},
       std::vector<std::shared_ptr<VarNode>>&& dynamicInputIds = {});
 
+  explicit InvariantNode(InvariantGraph& graph,
+                                  std::vector<std::shared_ptr<VarNode>>&& outputs,
+                                  std::vector<std::shared_ptr<VarNode>>&& staticInputs,
+                                  VarNode& reifiedViolation);
+
+  explicit InvariantNode(InvariantGraph& graph,
+                                  std::vector<std::shared_ptr<VarNode>>&& staticInputs,
+                                  VarNode& reifiedViolation);
+
+  explicit InvariantNode(InvariantGraph& graph,
+                                  std::vector<std::shared_ptr<VarNode>>&& outputs,
+                                  std::vector<std::shared_ptr<VarNode>>&& staticInputs,
+                                  bool shouldHold);
+
+  explicit InvariantNode(InvariantGraph& graph,
+                                  std::vector<std::shared_ptr<VarNode>>&& staticInputs,
+                                  bool shouldHold);
+
+  void fixReified(bool);
+
+  [[nodiscard]] bool shouldHold() const noexcept;
+
+  void setShouldHold(bool) noexcept;
+
+  propagation::VarViewId registerViolation(Int initialValue,
+                                           propagation::SolverBase&,
+                                           SolverMapping&) const;
+
+  propagation::VarViewId registerViolation(propagation::SolverBase&,
+                                           SolverMapping&) const;
+
  public:
   std::shared_ptr<InvariantNode> ptr();
 
-  [[nodiscard]] std::shared_ptr<const InvariantNode> ptrConst() const;
+  [[nodiscard]] std::shared_ptr<const InvariantNode> ptr() const;
 
   virtual ~InvariantNode() = default;
 
   [[nodiscard]] InvariantGraph& invariantGraph();
 
-  [[nodiscard]] ConstraintSolver& constraintSolver() const;
+  [[nodiscard]] ConstraintSolver& constraintSolver();
 
-  [[nodiscard]] const InvariantGraph& invariantGraphConst() const;
+  [[nodiscard]] const InvariantGraph& invariantGraph() const;
 
-  [[nodiscard]] const ConstraintSolver& constraintSolverConst() const;
+  [[nodiscard]] const ConstraintSolver& constraintSolver() const;
 
   virtual void init();
 
@@ -65,14 +107,16 @@ class InvariantNode : public std::enable_shared_from_this<InvariantNode> {
 
   virtual void postConstraint();
 
-  [[nodiscard]] virtual bool isReified() const;
+  [[nodiscard]] bool isReified() const noexcept;
 
-  [[nodiscard]] virtual bool isViolationInvariant() const;
+  [[nodiscard]] bool isViolationInvariant() const;
+
+  [[nodiscard]] std::shared_ptr<VarNode> reifiedViolationNode();
 
   virtual void updateState();
 
   [[nodiscard]] virtual bool constrainsOutput(
-      const VarNode& outputVarNode) const = 0;
+      const VarNode& outputVarNode) const;
 
   [[nodiscard]] virtual bool canBeReplaced() const;
 
@@ -91,8 +135,11 @@ class InvariantNode : public std::enable_shared_from_this<InvariantNode> {
    * applicable if the current node is a violation invariant. If this node does
    * not define a violation variable, this method returns propagation::NULL_ID.
    */
-  [[nodiscard]] virtual propagation::VarViewId violationVarId(
+  [[nodiscard]] propagation::VarViewId violationVarId(
       const SolverMapping&) const;
+
+  propagation::VarViewId setViolationVarId(
+    const propagation::VarViewId varId, SolverMapping& mapping) const;
 
   /**
    * @return The variable nodes defined by this node.
@@ -142,9 +189,9 @@ class InvariantNode : public std::enable_shared_from_this<InvariantNode> {
                                        propagation::SolverBase&,
                                        SolverMapping&) const;
 
-  propagation::VarViewId makeSolverVar(const VarNode& varNode, Int initialValue,
+  static propagation::VarViewId makeSolverVar(const VarNode& varNode, Int initialValue,
                                        propagation::SolverBase&,
-                                       SolverMapping&) const;
+                                       SolverMapping&);
 
   void markOutputTo(const std::shared_ptr<VarNode>& varNode, bool registerHere);
 

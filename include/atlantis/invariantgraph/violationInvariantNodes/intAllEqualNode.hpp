@@ -2,11 +2,11 @@
 
 #include <optional>
 
-#include "atlantis/invariantgraph/violationInvariantNode.hpp"
+#include "atlantis/invariantgraph/invariantNode.hpp"
 
 namespace atlantis::invariantgraph {
 
-class IntAllEqualNode : public ViolationInvariantNode {
+class IntAllEqualNode : public InvariantNode {
   std::optional<Int> _boundVal{std::nullopt};
   bool _breaksCycle;
 

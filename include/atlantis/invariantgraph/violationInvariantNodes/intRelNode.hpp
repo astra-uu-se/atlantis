@@ -1,10 +1,10 @@
 #pragma once
 
-#include "atlantis/invariantgraph/violationInvariantNode.hpp"
+#include "atlantis/invariantgraph/invariantNode.hpp"
 
 namespace atlantis::invariantgraph {
 
-class IntRelNode : public ViolationInvariantNode {
+class IntRelNode : public InvariantNode {
   RelationType _relType;
   std::optional<Int> _fixedRhs{std::nullopt};
 

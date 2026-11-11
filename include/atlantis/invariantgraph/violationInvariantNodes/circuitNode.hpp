@@ -1,9 +1,9 @@
 #pragma once
 
-#include "atlantis/invariantgraph/violationInvariantNode.hpp"
+#include "atlantis/invariantgraph/invariantNode.hpp"
 
 namespace atlantis::invariantgraph {
-class CircuitNode : public ViolationInvariantNode {
+class CircuitNode : public InvariantNode {
   Int _offset;
 
  public:

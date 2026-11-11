@@ -2,10 +2,10 @@
 
 #include <atlantis/sortedUniqueVector.hpp>
 
-#include "atlantis/invariantgraph/violationInvariantNode.hpp"
+#include "atlantis/invariantgraph/invariantNode.hpp"
 
 namespace atlantis::invariantgraph {
-class SetInNode : public ViolationInvariantNode {
+class SetInNode : public InvariantNode {
   SortedUniqueVector _values;
 
  public:

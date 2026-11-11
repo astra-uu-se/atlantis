@@ -1,10 +1,10 @@
 #pragma once
 
-#include "atlantis/invariantgraph/violationInvariantNode.hpp"
+#include "atlantis/invariantgraph/invariantNode.hpp"
 
 namespace atlantis::invariantgraph {
 
-class ArrayBoolXorNode : public ViolationInvariantNode {
+class ArrayBoolXorNode : public InvariantNode {
   std::optional<bool> _containsFixedTrue{std::nullopt};
 
  public:

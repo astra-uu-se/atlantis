@@ -1,9 +1,9 @@
 #pragma once
 
-#include "atlantis/invariantgraph/violationInvariantNode.hpp"
+#include "atlantis/invariantgraph/invariantNode.hpp"
 
 namespace atlantis::invariantgraph {
-class TableInNode : public ViolationInvariantNode {
+class TableInNode : public InvariantNode {
   std::vector<std::vector<Int>> _table;
   bool _isBoolTable;
 
