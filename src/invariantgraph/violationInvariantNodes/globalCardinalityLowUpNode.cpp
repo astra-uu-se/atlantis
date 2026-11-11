@@ -32,8 +32,8 @@ void initCover(std::vector<Int>& cover, std::vector<Int>& low,
 GlobalCardinalityLowUpNode::GlobalCardinalityLowUpNode(
     InvariantGraph& graph, std::vector<std::shared_ptr<VarNode>>&& x,
     std::vector<Int>&& cover, std::vector<Int>&& low, std::vector<Int>&& up,
-    const VarNode& r)
-    : ViolationInvariantNode(graph, {}, std::move(x), r),
+    VarNode& r)
+    : InvariantNode(graph, {}, std::move(x), r),
       _cover(std::move(cover)),
       _low(std::move(low)),
       _up(std::move(up)) {
@@ -44,7 +44,7 @@ GlobalCardinalityLowUpNode::GlobalCardinalityLowUpNode(
     InvariantGraph& graph, std::vector<std::shared_ptr<VarNode>>&& x,
     std::vector<Int>&& cover, std::vector<Int>&& low, std::vector<Int>&& up,
     const bool shouldHold)
-    : ViolationInvariantNode(graph, {}, std::move(x), shouldHold),
+    : InvariantNode(graph, {}, std::move(x), shouldHold),
       _cover(std::move(cover)),
       _low(std::move(low)),
       _up(std::move(up)) {
@@ -52,32 +52,32 @@ GlobalCardinalityLowUpNode::GlobalCardinalityLowUpNode(
 }
 
 void GlobalCardinalityLowUpNode::init() {
-  ViolationInvariantNode::init();
+  InvariantNode::init();
   assert(
       !isReified() ||
-      !invariantGraphConst().varNodeConst(reifiedViolationNode()).isIntVar());
+      reifiedViolationNode()->isIntVar());
   assert(std::ranges::all_of(
       outputVarNodes().begin() + (isReified() ? 1 : 0), outputVarNodes().end(),
-      [&](const std::shared_ptr<VarNode>& vId) { return vId.isIntVar(); }));
+      [&](const std::shared_ptr<VarNode>& vNode) { return vNode->isIntVar(); }));
   assert(std::ranges::all_of(
       staticInputVarNodes().begin(), staticInputVarNodes().end(),
-      [&](const std::shared_ptr<VarNode>& vId) { return vId.isIntVar(); }));
+      [&](const std::shared_ptr<VarNode>& vNode) { return vNode->isIntVar(); }));
 }
 
 void GlobalCardinalityLowUpNode::postConstraint() {
-  ViolationInvariantNode::postConstraint();
+  InvariantNode::postConstraint();
   if (isReified()) {
     return constraintSolver().fzn_global_cardinality_low_up_reif(
-        toConstraintVarIds(invariantGraphConst(), staticInputVarNodes()),
-        _cover, _low, _up, reifiedVarNodeConst().constraintVarId());
+        toConstraintVarIds(staticInputVarNodes()),
+        _cover, _low, _up, reifiedViolationNode()->constraintVarId());
   }
   constraintSolver().fzn_global_cardinality_low_up(
-      toConstraintVarIds(invariantGraphConst(), staticInputVarNodes()), _cover,
+      toConstraintVarIds(staticInputVarNodes()), _cover,
       _low, _up, shouldHold());
 }
 
 void GlobalCardinalityLowUpNode::updateState() {
-  ViolationInvariantNode::updateState();
+  InvariantNode::updateState();
   if (isReified()) {
     return;
   }
@@ -93,7 +93,7 @@ void GlobalCardinalityLowUpNode::updateState() {
 
   if (!shouldHold()) {
     const auto bounds =
-        gccBounds(invariantGraphConst(), staticInputVarNodes(), _cover);
+        gccBounds(staticInputVarNodes(), _cover);
     assert(bounds.size() == _cover.size());
     for (size_t i = 0; i < bounds.size(); i++) {
       if (bounds[i].second < _low[i] || _up[i] < bounds[i].first) {
@@ -104,8 +104,7 @@ void GlobalCardinalityLowUpNode::updateState() {
   }
 
   // Note that gccUpdateStates modifies the values in _low and _up
-  const auto [varsToRemove, coverIndicesToRemove] = gccUpdateState(
-      invariantGraphConst(), staticInputVarNodes(), _cover, _low, _up);
+  const auto [varsToRemove, coverIndicesToRemove] = gccUpdateState(staticInputVarNodes(), _cover, _low, _up);
 
   for (Int i = static_cast<Int>(coverIndicesToRemove->size()) - 1; i >= 0;
        --i) {
@@ -115,7 +114,7 @@ void GlobalCardinalityLowUpNode::updateState() {
   }
 
   for (const std::shared_ptr<VarNode>& var : varsToRemove) {
-    removeStaticInputVarNode(var);
+    removeStaticInputVarNode(*var);
   }
 
   if (_cover.empty() || staticInputVarNodes().empty()) {
@@ -128,10 +127,10 @@ void GlobalCardinalityLowUpNode::registerOutputVars(
   if (violationVarId(mapping) == propagation::NULL_ID) {
     if (!shouldHold()) {
       mapping.setIntermediateId(
-          TODO, solver.makeIntVar(
+          ptr(), solver.makeIntVar(
                     0, 0, static_cast<Int>(staticInputVarNodes().size())));
       setViolationVarId(solver.makeIntView<propagation::NotEqualConst>(
-                            solver, mapping.intermediateId(TODO), 0),
+                            solver, mapping.intermediateId(ptr()), 0),
                         mapping);
     } else {
       registerViolation(solver, mapping);
@@ -148,9 +147,9 @@ void GlobalCardinalityLowUpNode::registerNode(propagation::SolverBase& solver,
                                               SolverMapping& mapping) const {
   std::vector<propagation::VarViewId> inputVarIds;
   assert(violationVarId(mapping) != propagation::NULL_ID);
-  assert(shouldHold() || mapping.intermediateId(TODO) != propagation::NULL_ID);
+  assert(shouldHold() || mapping.intermediateId(ptr()) != propagation::NULL_ID);
   assert(shouldHold() ? violationVarId(mapping).isVar()
-                      : mapping.intermediateId(TODO).isVar());
+                      : mapping.intermediateId(ptr()).isVar());
 
   std::ranges::transform(staticInputVarNodes().begin(),
                          staticInputVarNodes().end(),
@@ -172,7 +171,7 @@ void GlobalCardinalityLowUpNode::registerNode(propagation::SolverBase& solver,
         std::vector<Int>(_cover), std::move(low), std::move(up));
   } else {
     solver.makeInvariant<propagation::GlobalCardinalityLowUp>(
-        solver, mapping.intermediateId(TODO), std::move(inputVarIds),
+        solver, mapping.intermediateId(ptr()), std::move(inputVarIds),
         std::vector<Int>(_cover), std::move(low), std::move(up));
   }
 }

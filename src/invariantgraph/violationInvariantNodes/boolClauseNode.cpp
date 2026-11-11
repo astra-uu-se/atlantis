@@ -18,17 +18,17 @@ BoolClauseNode::BoolClauseNode(InvariantGraph& graph,
                                std::vector<std::shared_ptr<VarNode>>&& posVars,
                                std::vector<std::shared_ptr<VarNode>>&& negVars,
                                VarNode& r)
-    : ViolationInvariantNode(graph, concat(posVars, negVars), r),
+    : InvariantNode(graph, concat(posVars, negVars), r),
       _numPosVars(posVars.size()) {}
 BoolClauseNode::BoolClauseNode(InvariantGraph& graph,
                                std::vector<std::shared_ptr<VarNode>>&& posVars,
                                std::vector<std::shared_ptr<VarNode>>&& negVars,
                                const bool shouldHold)
-    : ViolationInvariantNode(graph, concat(posVars, negVars), shouldHold),
+    : InvariantNode(graph, concat(posVars, negVars), shouldHold),
       _numPosVars(posVars.size()) {}
 
 void BoolClauseNode::init() {
-  ViolationInvariantNode::init();
+  InvariantNode::init();
   assert(
       !isReified() ||
       !reifiedViolationNode()->isIntVar());
@@ -38,7 +38,7 @@ void BoolClauseNode::init() {
 }
 
 void BoolClauseNode::postConstraint() {
-  ViolationInvariantNode::postConstraint();
+  InvariantNode::postConstraint();
   std::vector<ConstraintVarId> posVars(_numPosVars,
                                        ConstraintVarId{NULL_NODE_ID});
   std::vector<ConstraintVarId> negVars(
@@ -59,7 +59,7 @@ void BoolClauseNode::postConstraint() {
 }
 
 void BoolClauseNode::updateState() {
-  ViolationInvariantNode::updateState();
+  InvariantNode::updateState();
   for (size_t i = 0; i < _numPosVars; ++i) {
     for (size_t j = _numPosVars; j < staticInputVarNodes().size(); ++j) {
       if (&staticInputVarNode(i) == &staticInputVarNode(j)) {

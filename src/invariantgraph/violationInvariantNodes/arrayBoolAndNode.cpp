@@ -17,26 +17,26 @@ namespace atlantis::invariantgraph {
 
 ArrayBoolAndNode::ArrayBoolAndNode(InvariantGraph& graph, VarNode& a,
                                    VarNode& b, VarNode& output)
-    : ViolationInvariantNode(graph, std::vector<std::shared_ptr<VarNode>>{a.ptr(), b.ptr()},
+    : InvariantNode(graph, std::vector<std::shared_ptr<VarNode>>{a.ptr(), b.ptr()},
                              output) {}
 
 ArrayBoolAndNode::ArrayBoolAndNode(InvariantGraph& graph, VarNode& a,
                                    VarNode& b, const bool shouldHold)
-    : ViolationInvariantNode(graph, std::vector<std::shared_ptr<VarNode>>{a.ptr(), b.ptr()},
+    : InvariantNode(graph, std::vector<std::shared_ptr<VarNode>>{a.ptr(), b.ptr()},
                              shouldHold) {}
 
 ArrayBoolAndNode::ArrayBoolAndNode(InvariantGraph& graph,
                                    std::vector<std::shared_ptr<VarNode>>&& as,
                                    VarNode& output)
-    : ViolationInvariantNode(graph, std::move(as), output) {}
+    : InvariantNode(graph, std::move(as), output) {}
 
 ArrayBoolAndNode::ArrayBoolAndNode(InvariantGraph& graph,
                                    std::vector<std::shared_ptr<VarNode>>&& as,
                                    const bool shouldHold)
-    : ViolationInvariantNode(graph, std::move(as), shouldHold) {}
+    : InvariantNode(graph, std::move(as), shouldHold) {}
 
 void ArrayBoolAndNode::init() {
-  ViolationInvariantNode::init();
+  InvariantNode::init();
   assert(!isReified() || !reifiedViolationNode()->isIntVar());
   assert(std::ranges::none_of(staticInputVarNodes(),
                               [&](const std::shared_ptr<VarNode>& vNode) {
@@ -45,20 +45,20 @@ void ArrayBoolAndNode::init() {
 }
 
 void ArrayBoolAndNode::postConstraint() {
-  ViolationInvariantNode::postConstraint();
+  InvariantNode::postConstraint();
   if (isReified()) {
     constraintSolver().array_bool_and(
-        toConstraintVarIds(invariantGraphConst(), staticInputVarNodes()),
+        toConstraintVarIds(staticInputVarNodes()),
         reifiedViolationNode()->constraintVarId());
   } else {
     constraintSolver().array_bool_and(
-        toConstraintVarIds(invariantGraphConst(), staticInputVarNodes()),
+        toConstraintVarIds(staticInputVarNodes()),
         shouldHold());
   }
 }
 
 void ArrayBoolAndNode::updateState() {
-  ViolationInvariantNode::updateState();
+  InvariantNode::updateState();
 
   if (!isReified()) {
     bool alwaysHolds = false;
@@ -124,9 +124,9 @@ void ArrayBoolAndNode::registerOutputVars(propagation::SolverBase& solver,
       registerViolation(solver, mapping);
     } else {
       assert(!isReified());
-      mapping.setIntermediateId(ptrConst(), solver.makeIntVar(0, 0, 0));
+      mapping.setIntermediateId(ptr(), solver.makeIntVar(0, 0, 0));
       setViolationVarId(solver.makeIntView<propagation::NotEqualConst>(
-                            solver, mapping.intermediateId(ptrConst()), 0),
+                            solver, mapping.intermediateId(ptr()), 0),
                         mapping);
     }
   }
@@ -142,9 +142,9 @@ void ArrayBoolAndNode::registerNode(propagation::SolverBase& solver,
     return;
   }
   assert(violationVarId(mapping) != propagation::NULL_ID);
-  assert(shouldHold() || mapping.intermediateId(ptrConst()) != propagation::NULL_ID);
+  assert(shouldHold() || mapping.intermediateId(ptr()) != propagation::NULL_ID);
   assert(shouldHold() ? violationVarId(mapping).isVar()
-                      : mapping.intermediateId(ptrConst()).isVar());
+                      : mapping.intermediateId(ptr()).isVar());
 
   std::vector<propagation::VarViewId> solverVars;
   solverVars.reserve(staticInputVarNodes().size());
@@ -154,12 +154,12 @@ void ArrayBoolAndNode::registerNode(propagation::SolverBase& solver,
   if (solverVars.size() == 2) {
     solver.makeInvariant<propagation::BoolAnd>(
         solver,
-        !shouldHold() ? mapping.intermediateId(ptrConst()) : violationVarId(mapping),
+        !shouldHold() ? mapping.intermediateId(ptr()) : violationVarId(mapping),
         solverVars.front(), solverVars.back());
   } else {
     solver.makeInvariant<propagation::Max>(
         solver,
-        !shouldHold() ? mapping.intermediateId(ptrConst()) : violationVarId(mapping),
+        !shouldHold() ? mapping.intermediateId(ptr()) : violationVarId(mapping),
         std::move(solverVars));
   }
 }

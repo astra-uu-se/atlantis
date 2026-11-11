@@ -22,7 +22,7 @@ Iterator& Iterator::operator++() {
 }
 
 Iterator Iterator::operator++(int) {
-  Iterator tmp = *this;
+  const Iterator tmp = *this;
   ++_index;
   return tmp;
 }

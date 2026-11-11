@@ -52,16 +52,16 @@ class array_bool_orTest : public FznTestBase {
       std::shared_ptr<VarNode> unfixedVar{nullptr};
       for (const std::string& input : inputs) {
         if (!isFixed(input)) {
-          if (unfixedVar == NULL_NODE_ID) {
-            unfixedVar = varNodeId(input);
+          if (unfixedVar == nullptr) {
+            unfixedVar = varNode(input).ptr();
           } else {
-            unfixedVar = NULL_NODE_ID;
+            unfixedVar = nullptr;
             break;
           }
         }
       }
-      if (unfixedVar != NULL_NODE_ID) {
-        return varNode(output) == unfixedVar;
+      if (unfixedVar != nullptr) {
+        return varNode(output).ptr() == unfixedVar;
       }
     }
     return false;

@@ -21,7 +21,7 @@ void InvariantGraphRoot::updateDomainTypes() {
 
 void InvariantGraphRoot::registerNode(propagation::SolverBase&,
                                       SolverMapping& mapping) const {
-  assert(!mapping.hasNeighborhood(ptrConst()));
+  assert(!mapping.hasNeighborhood(ptr()));
 
   std::vector<search::SearchVar> searchVars;
   searchVars.reserve(outputVarNodes().size());
@@ -32,7 +32,7 @@ void InvariantGraphRoot::registerNode(propagation::SolverBase&,
   }
 
   mapping.setNeighborhood(
-      ptrConst(), std::make_shared<search::neighborhoods::RandomNeighborhood>(
+      ptr(), std::make_shared<search::neighborhoods::RandomNeighborhood>(
                 std::move(searchVars)));
 }
 

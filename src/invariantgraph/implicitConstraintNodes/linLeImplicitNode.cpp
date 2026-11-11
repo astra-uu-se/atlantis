@@ -39,7 +39,7 @@ void LinLeImplicitNode::updateDomainTypes() {
 
 void LinLeImplicitNode::registerNode(propagation::SolverBase&,
                                      SolverMapping& mapping) const {
-  assert(!mapping.hasNeighborhood(ptrConst()));
+  assert(!mapping.hasNeighborhood(ptr()));
   Int total = 0;
   for (size_t i = 0; i < outputVarNodes().size(); ++i) {
     const Int lb =
@@ -65,19 +65,19 @@ void LinLeImplicitNode::registerNode(propagation::SolverBase&,
   if (_isBinary) {
     if (outputVarNodes().front()->isIntVar()) {
       mapping.setNeighborhood(
-          ptrConst(), std::make_shared<
+          ptr(), std::make_shared<
                     search::neighborhoods::BinaryLinLeNeighborhood<false>>(
                     std::vector<Int>{_coeffs}, std::move(searchVars), _bound));
       return;
     }
     mapping.setNeighborhood(
-        ptrConst(),
+        ptr(),
         std::make_shared<search::neighborhoods::BinaryLinLeNeighborhood<true>>(
             std::vector<Int>{_coeffs}, std::move(searchVars), _bound));
     return;
   }
   mapping.setNeighborhood(
-      ptrConst(), std::make_shared<search::neighborhoods::IntLinLeNeighborhood>(
+      ptr(), std::make_shared<search::neighborhoods::IntLinLeNeighborhood>(
                 std::vector<Int>{_coeffs}, std::move(searchVars), _bound));
 }
 

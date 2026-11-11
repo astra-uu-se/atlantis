@@ -36,18 +36,18 @@ BoolAllEqualNode::BoolAllEqualNode(InvariantGraph& graph, VarNode& a,
 BoolAllEqualNode::BoolAllEqualNode(InvariantGraph& graph,
                                    std::vector<std::shared_ptr<VarNode>>&& vars,
                                    VarNode& r, const bool breaksCycle)
-    : ViolationInvariantNode(graph, std::move(vars), r),
+    : InvariantNode(graph, std::move(vars), r),
       _breaksCycle(breaksCycle) {}
 
 BoolAllEqualNode::BoolAllEqualNode(InvariantGraph& graph,
                                    std::vector<std::shared_ptr<VarNode>>&& vars,
                                    const bool shouldHold,
                                    const bool breaksCycle)
-    : ViolationInvariantNode(graph, std::move(vars), shouldHold),
+    : InvariantNode(graph, std::move(vars), shouldHold),
       _breaksCycle(breaksCycle) {}
 
 void BoolAllEqualNode::init() {
-  ViolationInvariantNode::init();
+  InvariantNode::init();
   assert(
       !isReified() ||
       !reifiedViolationNode()->isIntVar());
@@ -57,7 +57,7 @@ void BoolAllEqualNode::init() {
 }
 
 void BoolAllEqualNode::postConstraint() {
-  ViolationInvariantNode::postConstraint();
+  InvariantNode::postConstraint();
   if (staticInputVarNodes().size() < 2) {
     return;
   }
@@ -93,7 +93,7 @@ void BoolAllEqualNode::postConstraint() {
 }
 
 void BoolAllEqualNode::updateState() {
-  ViolationInvariantNode::updateState();
+  InvariantNode::updateState();
 
   if (staticInputVarNodes().size() == 1 && !isReified()) {
     setState(InvariantNodeState::SUBSUMED);
@@ -174,12 +174,12 @@ void BoolAllEqualNode::registerOutputVars(propagation::SolverBase& solver,
   if (violationVarId(mapping) == propagation::NULL_ID) {
     if (shouldHold() || staticInputVarNodes().size() == 2) {
       registerViolation(solver, mapping);
-      assert(mapping.intermediateId(ptrConst()) == propagation::NULL_ID);
+      assert(mapping.intermediateId(ptr()) == propagation::NULL_ID);
     } else if (!shouldHold()) {
       assert(!isReified());
-      mapping.setIntermediateId(ptrConst(), solver.makeIntVar(0, 0, 0));
+      mapping.setIntermediateId(ptr(), solver.makeIntVar(0, 0, 0));
       setViolationVarId(solver.makeIntView<propagation::NotEqualConst>(
-                            solver, mapping.intermediateId(ptrConst()), 0),
+                            solver, mapping.intermediateId(ptr()), 0),
                         mapping);
     }
   }
@@ -203,7 +203,7 @@ void BoolAllEqualNode::registerNode(propagation::SolverBase& solver,
                          [&](const auto& id) { return mapping.solverId(id); });
 
   if (solverVars.size() == 2) {
-    assert(mapping.intermediateId(ptrConst()) == propagation::NULL_ID);
+    assert(mapping.intermediateId(ptr()) == propagation::NULL_ID);
     assert(violationVarId(mapping).isVar());
     if (shouldHold()) {
       solver.makeViolationInvariant<propagation::BoolEqual>(
@@ -219,15 +219,15 @@ void BoolAllEqualNode::registerNode(propagation::SolverBase& solver,
   }
 
   assert(shouldHold() !=
-         (mapping.intermediateId(ptrConst()) != propagation::NULL_ID));
+         (mapping.intermediateId(ptr()) != propagation::NULL_ID));
   assert(shouldHold() ? violationVarId(mapping).isVar()
                       : violationVarId(mapping).isView());
 
   solver.makeViolationInvariant<propagation::BoolAllEqual>(
       solver,
-      mapping.intermediateId(ptrConst()) == propagation::NULL_ID
+      mapping.intermediateId(ptr()) == propagation::NULL_ID
           ? violationVarId(mapping)
-          : mapping.intermediateId(ptrConst()),
+          : mapping.intermediateId(ptr()),
       std::move(solverVars));
 }
 

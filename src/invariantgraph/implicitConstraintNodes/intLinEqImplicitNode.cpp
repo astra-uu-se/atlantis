@@ -39,7 +39,7 @@ void IntLinEqImplicitNode::updateDomainTypes() {
 
 void IntLinEqImplicitNode::registerNode(propagation::SolverBase&,
                                         SolverMapping& mapping) const {
-  assert(!mapping.hasNeighborhood(ptrConst()));
+  assert(!mapping.hasNeighborhood(ptr()));
   if (outputVarNodes().size() <= 1) {
     return;
   }
@@ -53,7 +53,7 @@ void IntLinEqImplicitNode::registerNode(propagation::SolverBase&,
   }
 
   mapping.setNeighborhood(
-      ptrConst(), std::make_shared<search::neighborhoods::IntLinEqNeighborhood>(
+      ptr(), std::make_shared<search::neighborhoods::IntLinEqNeighborhood>(
                 std::vector<Int>{_coeffs}, std::move(searchVars), _offset));
 }
 

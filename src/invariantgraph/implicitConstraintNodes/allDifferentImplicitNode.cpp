@@ -62,7 +62,7 @@ void AllDifferentImplicitNode::updateDomainTypes() {
 
 void AllDifferentImplicitNode::registerNode(propagation::SolverBase&,
                                             SolverMapping& mapping) const {
-  assert(!mapping.hasNeighborhood(TODO));
+  assert(!mapping.hasNeighborhood(ptr()));
 
   if (outputVarNodes().size() <= 1) {
     return;
@@ -95,11 +95,11 @@ void AllDifferentImplicitNode::registerNode(propagation::SolverBase&,
 
   if (hasSameDomain) {
     for (const auto& vNode : outputVarNodes()) {
-      assert(mapping.solverId(vNode->mappingId()) != propagation::NULL_ID);
-      searchVars.emplace_back(mapping.solverId(vNode->mappingId()), vNode->constDomain());
+      assert(mapping.solverId(vNode) != propagation::NULL_ID);
+      searchVars.emplace_back(mapping.solverId(vNode), vNode->constDomain());
     }
     mapping.setNeighborhood(
-        TODO, std::make_shared<
+        ptr(), std::make_shared<
                   search::neighborhoods::AllDifferentUniformNeighborhood>(
                   std::move(searchVars)));
     return;
@@ -108,12 +108,12 @@ void AllDifferentImplicitNode::registerNode(propagation::SolverBase&,
   Int domainUb = std::numeric_limits<Int>::min();
   for (const auto& varNode : outputVarNodes()) {
     searchVars.emplace_back(
-        mapping.solverId(varNode->mappingId()), varNode->constDomain());
+        mapping.solverId(varNode), varNode->constDomain());
     domainLb = std::min<Int>(domainLb, varNode->lowerBound());
     domainUb = std::max<Int>(domainUb, varNode->upperBound());
   }
   mapping.setNeighborhood(
-      TODO, std::make_shared<
+      ptr(), std::make_shared<
                 search::neighborhoods::AllDifferentNonUniformNeighborhood>(
                 std::move(searchVars), domainLb, domainUb));
 }

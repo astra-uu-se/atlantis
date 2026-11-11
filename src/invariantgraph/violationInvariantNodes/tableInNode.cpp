@@ -25,7 +25,7 @@ TableInNode::TableInNode(InvariantGraph& graph,
                          std::vector<std::shared_ptr<VarNode>>&& vars,
                          std::vector<std::vector<Int>>&& table,
                          VarNode& reified, const bool isBoolTable)
-    : ViolationInvariantNode(graph, std::move(vars), reified),
+    : InvariantNode(graph, std::move(vars), reified),
       _table(std::move(table)),
       _isBoolTable(isBoolTable) {
   assert(_table.empty() ||
@@ -36,7 +36,7 @@ TableInNode::TableInNode(InvariantGraph& graph,
                          std::vector<std::shared_ptr<VarNode>>&& vars,
                          std::vector<std::vector<Int>>&& table,
                          const bool shouldHold, const bool isBoolTable)
-    : ViolationInvariantNode(graph, std::move(vars), shouldHold),
+    : InvariantNode(graph, std::move(vars), shouldHold),
       _table(std::move(table)),
       _isBoolTable(isBoolTable) {
   assert(_table.empty() ||
@@ -57,33 +57,33 @@ TableInNode::TableInNode(InvariantGraph& graph,
 }
 
 void TableInNode::init() {
-  ViolationInvariantNode::init();
+  InvariantNode::init();
   assert(!staticInputVarNodes().empty());
   assert(std::ranges::all_of(staticInputVarNodes(),
-                             [&](const std::shared_ptr<VarNode>& vId) {
-                               return vId.isIntVar() != _isBoolTable;
+                             [&](const std::shared_ptr<VarNode>& vNode) {
+                               return vNode->isIntVar() != _isBoolTable;
                              }));
 }
 
 void TableInNode::postConstraint() {
-  ViolationInvariantNode::postConstraint();
+  InvariantNode::postConstraint();
   if (isReified()) {
     if (_isBoolTable) {
       return constraintSolver().fzn_table_bool_reif(
-          toConstraintVarIds(invariantGraphConst(), staticInputVarNodes()),
-          _table, reifiedVarNodeConst().constraintVarId());
+          toConstraintVarIds(staticInputVarNodes()),
+          _table, reifiedViolationNode()->constraintVarId());
     }
     return constraintSolver().fzn_table_int_reif(
-        toConstraintVarIds(invariantGraphConst(), staticInputVarNodes()),
-        _table, reifiedVarNodeConst().constraintVarId());
+        toConstraintVarIds(staticInputVarNodes()),
+        _table, reifiedViolationNode()->constraintVarId());
   }
   if (_isBoolTable) {
     return constraintSolver().fzn_table_bool(
-        toConstraintVarIds(invariantGraphConst(), staticInputVarNodes()),
+        toConstraintVarIds(staticInputVarNodes()),
         violToBool(_table), shouldHold());
   }
   return constraintSolver().fzn_table_int(
-      toConstraintVarIds(invariantGraphConst(), staticInputVarNodes()), _table,
+      toConstraintVarIds(staticInputVarNodes()), _table,
       shouldHold());
 }
 
@@ -94,7 +94,7 @@ void TableInNode::removeInvalidRows() {
   invalidRows.reserve(_table.size());
   for (size_t r = 0; r < _table.size(); ++r) {
     for (size_t c = 0; c < numCols(); ++c) {
-      if (!staticInputVarNodes().at(c).constDomain()->contains(_table[r][c])) {
+      if (!staticInputVarNode(c).constDomain()->contains(_table[r][c])) {
         invalidRows.emplace_back(r);
         break;
       }
@@ -121,10 +121,10 @@ void TableInNode::removeColumn(const size_t colIndex) {
 void TableInNode::removeInvalidColumns() {
   for (Int i = static_cast<Int>(staticInputVarNodes().size()) - 1; i >= 0;
        --i) {
-    if (!staticInputVarNodes().at(i).isFixed()) {
+    if (!staticInputVarNode(i).isFixed()) {
       continue;
     }
-    const Int val = staticInputVarNodes().at(i).lowerBound();
+    const Int val = staticInputVarNode(i).lowerBound();
     for (Int r = static_cast<Int>(_table.size()) - 1; r >= 0; --r) {
       if (_table[r][i] != val) {
         std::swap(_table[r], _table.back());
@@ -181,7 +181,7 @@ void TableInNode::removeDuplicateColumns() {
 }
 
 void TableInNode::updateState() {
-  ViolationInvariantNode::updateState();
+  InvariantNode::updateState();
   if (isReified() || !shouldHold()) {
     return;
   }
@@ -201,10 +201,10 @@ Int TableInNode::firstInputColIndex() const {
   }
   std::vector<bool> inputIsDefined(staticInputVarNodes().size(), false);
   for (size_t i = 0; i < staticInputVarNodes().size(); ++i) {
-    inputIsDefined[i] = !staticInputVarNodes().at(i).definingNodes().empty();
+    inputIsDefined[i] = !staticInputVarNode(i).definingNodes().empty();
   }
   for (size_t i = 0; i < staticInputVarNodes().size(); ++i) {
-    if (staticInputVarNodes().at(i).constDomain()->size() != _table.size()) {
+    if (staticInputVarNode(i).constDomain()->size() != _table.size()) {
       continue;
     }
     bool replaceable = true;
@@ -240,7 +240,7 @@ bool TableInNode::replace() {
   }
   invariantGraph().addInvariantNode(
       std::make_shared<TableNode>(invariantGraph(), std::move(outputs),
-                                  staticInputVarNodes().at(inputColIndex),
+                                  staticInputVarNode(inputColIndex),
                                   std::move(_table), inputColIndex));
   return true;
 }
@@ -253,11 +253,8 @@ bool TableInNode::canBeMadeImplicit() const {
   return !isReified() && shouldHold() &&
          state() != InvariantNodeState::SUBSUMED &&
          std::ranges::all_of(staticInputVarNodes(),
-                             [&](const std::shared_ptr<VarNode>& id) {
-                               return invariantGraphConst()
-                                   .varNodeConst(id)
-                                   .definingNodes()
-                                   .empty();
+                             [&](const std::shared_ptr<VarNode>& vNode) {
+                               return vNode->definingNodes().empty();
                              });
 }
 
@@ -279,9 +276,9 @@ void TableInNode::registerOutputVars(propagation::SolverBase& solver,
     registerViolation(solver, mapping);
   } else {
     assert(!isReified());
-    mapping.setIntermediateId(TODO, solver.makeIntVar(0, 0, 0));
+    mapping.setIntermediateId(ptr(), solver.makeIntVar(0, 0, 0));
     setViolationVarId(solver.makeIntView<propagation::NotEqualConst>(
-                          solver, mapping.intermediateId(TODO), 0),
+                          solver, mapping.intermediateId(ptr()), 0),
                       mapping);
   }
   assert(std::ranges::all_of(outputVarNodes().begin(), outputVarNodes().end(),
@@ -297,13 +294,13 @@ void TableInNode::registerNode(propagation::SolverBase& solver,
     return;
   }
   assert(violationVarId(mapping) != propagation::NULL_ID);
-  assert(shouldHold() || mapping.intermediateId(TODO) != propagation::NULL_ID);
+  assert(shouldHold() || mapping.intermediateId(ptr()) != propagation::NULL_ID);
   assert(shouldHold() ? violationVarId(mapping).isVar()
-                      : mapping.intermediateId(TODO).isVar());
+                      : mapping.intermediateId(ptr()).isVar());
 
   std::vector<propagation::VarViewId> inputVarIds;
   inputVarIds.reserve(staticInputVarNodes().size());
-  for (VarNode& inputVarNodeId : staticInputVarNodes()) {
+  for (const auto& inputVarNodeId : staticInputVarNodes()) {
     assert(mapping.solverId(inputVarNodeId).isVar());
     inputVarIds.emplace_back(mapping.solverId(inputVarNodeId));
   }
@@ -318,15 +315,15 @@ void TableInNode::registerNode(propagation::SolverBase& solver,
     }
     solver.makeViolationInvariant<propagation::BoolTableIn>(
         solver,
-        mapping.intermediateId(TODO) != propagation::NULL_ID
-            ? mapping.intermediateId(TODO)
+        mapping.intermediateId(ptr()) != propagation::NULL_ID
+            ? mapping.intermediateId(ptr())
             : violationVarId(mapping),
         std::move(inputVarIds), boolTable);
   } else {
     solver.makeViolationInvariant<propagation::TableIn>(
         solver,
-        mapping.intermediateId(TODO) != propagation::NULL_ID
-            ? mapping.intermediateId(TODO)
+        mapping.intermediateId(ptr()) != propagation::NULL_ID
+            ? mapping.intermediateId(ptr())
             : violationVarId(mapping),
         std::move(inputVarIds), _table);
   }

@@ -125,8 +125,8 @@ class bool_lin_leTest : public FznTestBase {
     });
   }
 
-  void move(bool committedValue) override {
-    std::unordered_set<ImplicitConstraintNode*> implicitConstraints;
+  void move(const bool committedValue) override {
+    std::unordered_set<std::shared_ptr<ImplicitConstraintNode>> implicitConstraints;
     std::vector<bool> hasImplicitConstraints(inputs.size(), false);
     implicitConstraints.reserve(inputs.size());
     for (size_t i = 0; i < inputs.size(); ++i) {
@@ -134,9 +134,8 @@ class bool_lin_leTest : public FznTestBase {
         const auto& defNodes = varNodeConst(inputs.at(i)).definingNodes();
         if (!defNodes.empty()) {
           RC_ASSERT(defNodes.size() == size_t{1});
-          const auto& implId = *defNodes.begin();
-          RC_ASSERT(implId.isImplicitConstraint());
-          implicitConstraints.emplace(implId.get());
+          const auto& implId = defNodes.begin();
+          implicitConstraints.emplace(implId->get());
           hasImplicitConstraints.at(i) = true;
         }
       }

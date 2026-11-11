@@ -104,13 +104,12 @@ class bool_clauseTest : public FznTestBase {
         continue;
       }
       const auto& vNode = varNodeConst(input);
-      if (vNode.definingNodes().size() == 1 && vNode.outputOf().isInvariant()) {
+      const auto& defInv = std::dynamic_pointer_cast<const BoolNotNode>(vNode.outputOf());
+      if (defInv != nullptr) {
         try {
-          const auto& defInv = dynamic_cast<const BoolNotNode&>(
-              _invariantGraph->invariantNode(vNode.outputOf()));
-          const auto source = defInv.staticInputVarNodes().front();
-          if (varId(source) != propagation::NULL_ID && randBool()) {
-            changeValue(source, committedValue);
+          const auto& source = defInv->staticInputVarNodes().front();
+          if (varId(*source) != propagation::NULL_ID && randBool()) {
+            changeValue(*source, committedValue);
           }
         } catch (const std::bad_cast&) {
         }

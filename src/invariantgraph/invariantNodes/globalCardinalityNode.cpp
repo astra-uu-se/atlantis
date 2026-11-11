@@ -34,8 +34,8 @@ GlobalCardinalityNode::GlobalCardinalityNode(
 void GlobalCardinalityNode::postConstraint() {
   InvariantNode::postConstraint();
   constraintSolver().fzn_global_cardinality(
-      toConstraintVarIds(invariantGraphConst(), staticInputVarNodes()), _cover,
-      toConstraintVarIds(invariantGraphConst(), outputVarNodes()), true);
+      toConstraintVarIds(staticInputVarNodes()), _cover,
+      toConstraintVarIds(outputVarNodes()), true);
 }
 
 void GlobalCardinalityNode::removeOutputVarNode(VarNode& outputVarNodeId) {
@@ -90,8 +90,7 @@ void GlobalCardinalityNode::updateState() {
 
   InvariantNode::updateState();
 
-  const auto [varsToRemove, coverIndicesToRemove] = gccUpdateState(
-      invariantGraphConst(), staticInputVarNodes(), _cover, _countOffsets);
+  const auto [varsToRemove, coverIndicesToRemove] = gccUpdateState(staticInputVarNodes(), _cover, _countOffsets);
 
   for (Int i = static_cast<Int>(coverIndicesToRemove->size()) - 1; i >= 0;
        --i) {
@@ -165,7 +164,7 @@ void GlobalCardinalityNode::registerOutputVars(propagation::SolverBase& solver,
     } else {
       assert(mapping.solverId(outputVarNode(i)) == propagation::NULL_ID);
       mapping.setIntermediateId(
-          ptrConst(), i,
+          ptr(), i,
           solver.makeIntVar(
               0, 0,
               std::max<Int>(0, static_cast<Int>(staticInputVarNodes().size()) -
@@ -173,7 +172,7 @@ void GlobalCardinalityNode::registerOutputVars(propagation::SolverBase& solver,
       mapping.setSolverId(
           outputVarNode(i),
           solver.makeIntView<propagation::IntOffsetView>(
-              solver, mapping.intermediateId(ptrConst(), i), _countOffsets[i]));
+              solver, mapping.intermediateId(ptr(), i), _countOffsets[i]));
     }
   }
   assert(std::ranges::all_of(outputVarNodes().begin(), outputVarNodes().end(),
@@ -192,13 +191,13 @@ void GlobalCardinalityNode::registerNode(propagation::SolverBase& solver,
   std::vector<propagation::VarViewId> outputVarIds;
   outputVarIds.reserve(outputVarNodes().size());
   for (size_t i = 0; i < _cover.size(); ++i) {
-    assert(mapping.intermediateId(ptrConst(), i) == propagation::NULL_ID ||
-           mapping.intermediateId(ptrConst(), i).isVar());
+    assert(mapping.intermediateId(ptr(), i) == propagation::NULL_ID ||
+           mapping.intermediateId(ptr(), i).isVar());
 
-    outputVarIds.emplace_back(mapping.intermediateId(ptrConst(), i) ==
+    outputVarIds.emplace_back(mapping.intermediateId(ptr(), i) ==
                                       propagation::NULL_ID
                                   ? mapping.solverId(outputVarNode(i))
-                                  : mapping.intermediateId(ptrConst(), i));
+                                  : mapping.intermediateId(ptr(), i));
   }
 
   solver.makeInvariant<propagation::GlobalCardinalityOpen>(

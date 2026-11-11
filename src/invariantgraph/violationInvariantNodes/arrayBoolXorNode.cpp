@@ -32,15 +32,15 @@ ArrayBoolXorNode::ArrayBoolXorNode(InvariantGraph& graph, VarNode& a,
 ArrayBoolXorNode::ArrayBoolXorNode(
     InvariantGraph& graph, std::vector<std::shared_ptr<VarNode>>&& inputs,
     VarNode& reified)
-    : ViolationInvariantNode(graph, std::move(inputs), reified) {}
+    : InvariantNode(graph, std::move(inputs), reified) {}
 
 ArrayBoolXorNode::ArrayBoolXorNode(
     InvariantGraph& graph, std::vector<std::shared_ptr<VarNode>>&& inputs,
     const bool shouldHold)
-    : ViolationInvariantNode(graph, std::move(inputs), shouldHold) {}
+    : InvariantNode(graph, std::move(inputs), shouldHold) {}
 
 void ArrayBoolXorNode::init() {
-  ViolationInvariantNode::init();
+  InvariantNode::init();
   assert(!isReified() || !reifiedViolationNode()->isIntVar());
   assert(std::ranges::none_of(staticInputVarNodes(),
                               [&](const std::shared_ptr<VarNode>& vNode) {
@@ -51,16 +51,16 @@ void ArrayBoolXorNode::init() {
 void ArrayBoolXorNode::postConstraint() {
   if (isReified()) {
     return constraintSolver().array_bool_xor(
-        toConstraintVarIds(invariantGraphConst(), staticInputVarNodes()),
+        toConstraintVarIds(staticInputVarNodes()),
         reifiedViolationNode()->constraintVarId());
   }
   constraintSolver().array_bool_xor(
-      toConstraintVarIds(invariantGraphConst(), staticInputVarNodes()),
+      toConstraintVarIds(staticInputVarNodes()),
       shouldHold());
 }
 
 void ArrayBoolXorNode::updateState() {
-  ViolationInvariantNode::updateState();
+  InvariantNode::updateState();
   if (!isReified()) {
     const size_t numFixedTrue = std::ranges::count_if(
         staticInputVarNodes(), [&](const std::shared_ptr<VarNode>& vNode) {
@@ -159,15 +159,15 @@ void ArrayBoolXorNode::registerOutputVars(propagation::SolverBase& solver,
       registerViolation(solver, mapping);
       return;
     }
-    mapping.setIntermediateId(ptrConst(), solver.makeIntVar(0, 0, 0));
+    mapping.setIntermediateId(ptr(), solver.makeIntVar(0, 0, 0));
     if (shouldHold()) {
       setViolationVarId(solver.makeIntView<propagation::EqualConst>(
-                            solver, mapping.intermediateId(ptrConst()), 1),
+                            solver, mapping.intermediateId(ptr()), 1),
                         mapping);
     } else {
       assert(!isReified() && staticInputVarNodes().size() > 2);
       setViolationVarId(solver.makeIntView<propagation::NotEqualConst>(
-                            solver, mapping.intermediateId(ptrConst()), 1),
+                            solver, mapping.intermediateId(ptr()), 1),
                         mapping);
     }
   }
@@ -184,10 +184,10 @@ void ArrayBoolXorNode::registerNode(propagation::SolverBase& solver,
   }
   assert(violationVarId(mapping) != propagation::NULL_ID);
   assert(staticInputVarNodes().size() == 2 ||
-         mapping.intermediateId(ptrConst()) != propagation::NULL_ID);
+         mapping.intermediateId(ptr()) != propagation::NULL_ID);
   assert(staticInputVarNodes().size() == 2
              ? violationVarId(mapping).isVar()
-             : mapping.intermediateId(ptrConst()).isVar());
+             : mapping.intermediateId(ptr()).isVar());
 
   std::vector<propagation::VarViewId> inputNodeIds;
   std::ranges::transform(
@@ -195,7 +195,7 @@ void ArrayBoolXorNode::registerNode(propagation::SolverBase& solver,
       [&](const auto& node) { return mapping.solverId(node); });
   if (staticInputVarNodes().size() == 2) {
     assert(isReified() || shouldHold());
-    assert(mapping.intermediateId(ptrConst()) == propagation::NULL_ID);
+    assert(mapping.intermediateId(ptr()) == propagation::NULL_ID);
     solver.makeInvariant<propagation::BoolXor>(solver, violationVarId(mapping),
                                                inputNodeIds.front(),
                                                inputNodeIds.back());
@@ -203,7 +203,7 @@ void ArrayBoolXorNode::registerNode(propagation::SolverBase& solver,
   }
 
   solver.makeInvariant<propagation::BoolLinear>(
-      solver, mapping.intermediateId(ptrConst()), std::move(inputNodeIds));
+      solver, mapping.intermediateId(ptr()), std::move(inputNodeIds));
 }
 
 std::string ArrayBoolXorNode::dotLangIdentifier() const {

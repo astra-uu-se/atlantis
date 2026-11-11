@@ -82,7 +82,7 @@ void CircuitImplicitNode::registerNode(propagation::SolverBase&,
     searchVars.emplace_back(mapping.solverId(vNode), vNode->constDomain());
   }
   mapping.setNeighborhood(
-      ptrConst(), std::make_shared<search::neighborhoods::CircuitNeighborhood>(
+      ptr(), std::make_shared<search::neighborhoods::CircuitNeighborhood>(
                 std::move(searchVars), _offset));
 }
 

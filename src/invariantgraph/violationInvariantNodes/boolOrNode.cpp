@@ -12,57 +12,57 @@
 namespace atlantis::invariantgraph {
 
 BoolOrNode::BoolOrNode(InvariantGraph& graph, VarNode& a, VarNode& b,
-                       const VarNode& r)
-    : ViolationInvariantNode(graph, std::vector<std::shared_ptr<VarNode>>{a, b},
+                       VarNode& r)
+    : InvariantNode(graph, std::vector<std::shared_ptr<VarNode>>{a.ptr(), b.ptr()},
                              r) {}
 
 BoolOrNode::BoolOrNode(InvariantGraph& graph, VarNode& a, VarNode& b,
                        const bool shouldHold)
-    : ViolationInvariantNode(graph, std::vector<std::shared_ptr<VarNode>>{a, b},
+    : InvariantNode(graph, std::vector<std::shared_ptr<VarNode>>{a.ptr(), b.ptr()},
                              shouldHold) {}
 
 void BoolOrNode::init() {
-  ViolationInvariantNode::init();
+  InvariantNode::init();
   assert(
       !isReified() ||
-      !invariantGraphConst().varNodeConst(reifiedViolationNode()).isIntVar());
+      !reifiedViolationNode()->isIntVar());
   assert(std::ranges::none_of(
       staticInputVarNodes().begin(), staticInputVarNodes().end(),
-      [&](const std::shared_ptr<VarNode>& vId) { return vId.isIntVar(); }));
+      [&](const std::shared_ptr<VarNode>& vNode) { return vNode->isIntVar(); }));
 }
 
 void BoolOrNode::postConstraint() {
-  ViolationInvariantNode::postConstraint();
+  InvariantNode::postConstraint();
   if (isReified()) {
     constraintSolver().bool_or_reif(
-        staticInputVarNodes().front().constraintVarId(),
-        staticInputVarNodes().at(1).constraintVarId(),
-        reifiedVarNodeConst().constraintVarId());
+        staticInputVarNode(0).constraintVarId(),
+        staticInputVarNode(1).constraintVarId(),
+        reifiedViolationNode()->constraintVarId());
   } else {
-    constraintSolver().bool_or(staticInputVarNodes().front().constraintVarId(),
-                               staticInputVarNodes().at(1).constraintVarId(),
+    constraintSolver().bool_or(staticInputVarNode(0).constraintVarId(),
+                               staticInputVarNode(1).constraintVarId(),
                                shouldHold());
   }
 }
 
 void BoolOrNode::updateState() {
-  ViolationInvariantNode::updateState();
+  InvariantNode::updateState();
   if (isReified()) {
     return;
   }
   if (shouldHold()) {
     const bool alwaysHolds =
-        (varNodeConst(a()).isFixed() &&
-         varNodeConst(a()).inDomain(bool{true})) ||
-        (varNodeConst(b()).isFixed() && varNodeConst(b()).inDomain(bool{true}));
+        (a().isFixed() &&
+         a().inDomain(bool{true})) ||
+        (b().isFixed() && b().inDomain(bool{true}));
     if (alwaysHolds) {
       setState(InvariantNodeState::SUBSUMED);
     }
   } else {
-    const bool alwaysHolds = varNodeConst(a()).isFixed() &&
-                             varNodeConst(a()).inDomain(bool{false}) &&
-                             varNodeConst(b()).isFixed() &&
-                             varNodeConst(b()).inDomain(bool{false});
+    const bool alwaysHolds = a().isFixed() &&
+                             a().inDomain(bool{false}) &&
+                             b().isFixed() &&
+                             b().inDomain(bool{false});
     if (alwaysHolds) {
       setState(InvariantNodeState::SUBSUMED);
     }
@@ -71,7 +71,7 @@ void BoolOrNode::updateState() {
 
 bool BoolOrNode::canBeReplaced() const {
   return state() == InvariantNodeState::ACTIVE && isReified() &&
-         varNodeConst(a()).isFixed() != varNodeConst(b()).isFixed();
+         a().isFixed() != b().isFixed();
 }
 
 bool BoolOrNode::replace() {
@@ -79,8 +79,8 @@ bool BoolOrNode::replace() {
     return false;
   }
 
-  invariantGraph().replaceVarNode(reifiedViolationNode(),
-                                  varNodeConst(a()).isFixed() ? b() : a());
+  invariantGraph().replaceVarNode(*reifiedViolationNode(),
+                                  a().isFixed() ? b() : a());
   return true;
 }
 
@@ -91,9 +91,9 @@ void BoolOrNode::registerOutputVars(propagation::SolverBase& solver,
       registerViolation(solver, mapping);
     } else {
       assert(!isReified());
-      mapping.setIntermediateId(TODO, solver.makeIntVar(0, 0, 0));
+      mapping.setIntermediateId(ptr(), solver.makeIntVar(0, 0, 0));
       setViolationVarId(solver.makeIntView<propagation::NotEqualConst>(
-                            solver, mapping.intermediateId(TODO), 0),
+                            solver, mapping.intermediateId(ptr()), 0),
                         mapping);
     }
   }

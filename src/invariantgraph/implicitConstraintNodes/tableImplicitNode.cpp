@@ -39,7 +39,7 @@ void TableImplicitNode::updateDomainTypes() {
 
 void TableImplicitNode::registerNode(propagation::SolverBase&,
                                      SolverMapping& mapping) const {
-  assert(!mapping.hasNeighborhood(ptrConst()));
+  assert(!mapping.hasNeighborhood(ptr()));
 
   if (outputVarNodes().size() <= 1) {
     return;
@@ -57,7 +57,7 @@ void TableImplicitNode::registerNode(propagation::SolverBase&,
     searchVars.emplace_back(mapping.solverId(varNode), varNode->constDomain());
   }
   mapping.setNeighborhood(
-      ptrConst(), std::make_shared<search::neighborhoods::TableNeighborhood>(
+      ptr(), std::make_shared<search::neighborhoods::TableNeighborhood>(
                 std::move(searchVars), std::vector<std::vector<Int>>{_table}));
 }
 

@@ -44,7 +44,7 @@ BoolLinRelNode::BoolLinRelNode(InvariantGraph& graph, std::vector<Int>&& coeffs,
                                std::vector<std::shared_ptr<VarNode>>&& vars,
                                const RelationType relType, const Int rhs,
                                VarNode& reified)
-    : ViolationInvariantNode(graph, std::move(vars), reified),
+    : InvariantNode(graph, std::move(vars), reified),
       _relType(relType),
       _coeffs(std::move(coeffs)),
       _rhs(rhs) {}
@@ -53,39 +53,39 @@ BoolLinRelNode::BoolLinRelNode(InvariantGraph& graph, std::vector<Int>&& coeffs,
                                std::vector<std::shared_ptr<VarNode>>&& vars,
                                const RelationType relType, const Int rhs,
                                const bool shouldHold)
-    : ViolationInvariantNode(graph, std::move(vars), shouldHold),
+    : InvariantNode(graph, std::move(vars), shouldHold),
       _relType(relType),
       _coeffs(std::move(coeffs)),
       _rhs(rhs) {}
 
 void BoolLinRelNode::init() {
-  ViolationInvariantNode::init();
+  InvariantNode::init();
   updateRelType();
-  assert(!isReified() || !varNodeConst(reifiedViolationNode()).isIntVar());
+  assert(!isReified() || !reifiedViolationNode()->isIntVar());
   assert(std::ranges::none_of(staticInputVarNodes().begin(),
                               staticInputVarNodes().end(),
-                              [&](const std::shared_ptr<VarNode>& vId) {
-                                return varNodeConst(vId).isIntVar();
+                              [&](const std::shared_ptr<VarNode>& vNode) {
+                                return vNode->isIntVar();
                               }));
 }
 
 void BoolLinRelNode::postConstraint() {
-  ViolationInvariantNode::postConstraint();
+  InvariantNode::postConstraint();
   if (isReified()) {
     constraintSolver().bool_lin_reif(
         _coeffs,
-        toConstraintVarIds(invariantGraphConst(), staticInputVarNodes()),
-        _relType, _rhs, reifiedVarNodeConst().constraintVarId());
+        toConstraintVarIds(staticInputVarNodes()),
+        _relType, _rhs, reifiedViolationNode()->constraintVarId());
   } else {
     constraintSolver().bool_lin(
         _coeffs,
-        toConstraintVarIds(invariantGraphConst(), staticInputVarNodes()),
+        toConstraintVarIds(staticInputVarNodes()),
         _relType, _rhs, shouldHold());
   }
 }
 
 void BoolLinRelNode::updateState() {
-  ViolationInvariantNode::updateState();
+  InvariantNode::updateState();
   updateRelType();
 
   // Remove duplicates:
@@ -107,14 +107,14 @@ void BoolLinRelNode::updateState() {
 
   for (Int i = 0; i < static_cast<Int>(staticInputVarNodes().size()); ++i) {
     const auto& inputNode = staticInputVarNodes().at(i);
-    if (inputNode.isFixed() || _coeffs.at(i) == 0) {
-      _rhs -= inputNode.inDomain(bool{true}) ? _coeffs.at(i) : 0;
+    if (inputNode->isFixed() || _coeffs.at(i) == 0) {
+      _rhs -= inputNode->inDomain(bool{true}) ? _coeffs.at(i) : 0;
       indicesToRemove.emplace_back(i);
     }
   }
 
   for (Int i = static_cast<Int>(indicesToRemove.size()) - 1; i >= 0; --i) {
-    removeStaticInputVarNode(staticInputVarNodes().at(indicesToRemove.at(i)));
+    removeStaticInputVarNode(*staticInputVarNodes().at(indicesToRemove.at(i)));
     _coeffs.erase(_coeffs.begin() + indicesToRemove.at(i));
   }
 
@@ -192,7 +192,7 @@ bool BoolLinRelNode::canBeMadeImplicit() const {
   }
   const bool allSourceVars = std::ranges::all_of(
       staticInputVarNodes(),
-      [&](const auto& id) { return varNodeConst(id).definingNodes().empty(); });
+      [&](const auto& vNode) { return vNode->definingNodes().empty(); });
   if (_relType == RelationType::REL_TYPE_EQ) {
     return allSourceVars &&
            std::ranges::all_of(_coeffs, [&](const Int c) { return c == 1; });
@@ -226,9 +226,9 @@ void BoolLinRelNode::registerOutputVars(propagation::SolverBase& solver,
                                         SolverMapping& mapping) const {
   assert(shouldHold());
   if (violationVarId(mapping) == propagation::NULL_ID) {
-    mapping.setIntermediateId(TODO, solver.makeIntVar(0, 0, 0));
+    mapping.setIntermediateId(ptr(), solver.makeIntVar(0, 0, 0));
     setViolationVarId(
-        makeSolverConstIntRelation(solver, mapping.intermediateId(TODO),
+        makeSolverConstIntRelation(solver, mapping.intermediateId(ptr()),
                                    _relType, _rhs, shouldHold()),
         mapping);
   }
@@ -244,8 +244,8 @@ void BoolLinRelNode::registerNode(propagation::SolverBase& solver,
   assert(violationVarId(mapping) != propagation::NULL_ID);
   assert(violationVarId(mapping).isView());
 
-  assert(mapping.intermediateId(TODO) != propagation::NULL_ID);
-  assert(mapping.intermediateId(TODO).isVar());
+  assert(mapping.intermediateId(ptr()) != propagation::NULL_ID);
+  assert(mapping.intermediateId(ptr()).isVar());
 
   std::vector<propagation::VarViewId> solverVars;
   std::ranges::transform(
@@ -255,7 +255,7 @@ void BoolLinRelNode::registerNode(propagation::SolverBase& solver,
         return mapping.solverId(varNodeId);
       });
   solver.makeInvariant<propagation::BoolLinear>(
-      solver, mapping.intermediateId(TODO), std::vector<Int>(_coeffs),
+      solver, mapping.intermediateId(ptr()), std::vector<Int>(_coeffs),
       std::move(solverVars));
 }
 

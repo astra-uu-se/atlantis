@@ -11,39 +11,39 @@
 namespace atlantis::invariantgraph {
 
 IntRelNode::IntRelNode(InvariantGraph& graph, VarNode& a,
-                       const RelationType relType, VarNode& b, const VarNode& r)
-    : ViolationInvariantNode(graph, {a, b}, r), _relType(relType) {}
+                       const RelationType relType, VarNode& b, VarNode& r)
+    : InvariantNode(graph, {a.ptr(), b.ptr()}, r), _relType(relType) {}
 
 IntRelNode::IntRelNode(InvariantGraph& graph, VarNode& a,
                        const RelationType relType, VarNode& b,
                        const bool shouldHold)
-    : ViolationInvariantNode(graph, {a, b}, shouldHold), _relType(relType) {}
+    : InvariantNode(graph, {a.ptr(), b.ptr()}, shouldHold), _relType(relType) {}
 
 void IntRelNode::init() {
-  ViolationInvariantNode::init();
+  InvariantNode::init();
   assert(
       !isReified() ||
-      !invariantGraphConst().varNodeConst(reifiedViolationNode()).isIntVar());
+      !reifiedViolationNode()->isIntVar());
   assert(std::ranges::all_of(
       staticInputVarNodes().begin(), staticInputVarNodes().end(),
-      [&](const std::shared_ptr<VarNode>& vId) { return vId.isIntVar(); }));
+      [&](const std::shared_ptr<VarNode>& vNode) { return vNode->isIntVar(); }));
 }
 
 void IntRelNode::postConstraint() {
-  ViolationInvariantNode::postConstraint();
+  InvariantNode::postConstraint();
   if (isReified()) {
     return constraintSolver().int_rel_reif(
-        staticInputVarNodes().front().constraintVarId(), _relType,
-        staticInputVarNodes().at(1).constraintVarId(),
-        reifiedVarNode().constraintVarId());
+        staticInputVarNode(0).constraintVarId(), _relType,
+        staticInputVarNode(1).constraintVarId(),
+        reifiedViolationNode()->constraintVarId());
   }
   constraintSolver().int_rel(
-      staticInputVarNodes().front().constraintVarId(), _relType,
-      staticInputVarNodes().at(1).constraintVarId(), shouldHold());
+      staticInputVarNode(0).constraintVarId(), _relType,
+      staticInputVarNode(1).constraintVarId(), shouldHold());
 }
 
 void IntRelNode::updateState() {
-  ViolationInvariantNode::updateState();
+  InvariantNode::updateState();
   if (!isReified() && !shouldHold()) {
     _relType = relationTypeComplement(_relType);
     setShouldHold(true);
@@ -56,12 +56,12 @@ void IntRelNode::updateState() {
   }
   for (Int i = static_cast<Int>(staticInputVarNodes().size()) - 1; i >= 0;
        --i) {
-    if (staticInputVarNodes().at(i).isFixed()) {
+    if (staticInputVarNode(i).isFixed()) {
       if (_fixedRhs.has_value()) {
         setState(InvariantNodeState::SUBSUMED);
         return;
       }
-      _fixedRhs = staticInputVarNodes().at(i).lowerBound();
+      _fixedRhs = staticInputVarNode(i).lowerBound();
       if (i == 0) {
         _relType = relationTypeConverse(_relType);
       }
@@ -77,24 +77,24 @@ void IntRelNode::updateState() {
   if (isReified()) {
     return;
   }
-  const Int lhsLb = staticInputVarNodes().front().lowerBound();
-  const Int lhsUb = staticInputVarNodes().front().upperBound();
+  const Int lhsLb = staticInputVarNode(0).lowerBound();
+  const Int lhsUb = staticInputVarNode(0).upperBound();
   const Int rhsLb =
       _fixedRhs.has_value()
           ? *_fixedRhs
-          : varNodeConst(staticInputVarNodes().back()).lowerBound();
+          : staticInputVarNodes().back()->lowerBound();
   const Int rhsUb =
       _fixedRhs.has_value()
           ? *_fixedRhs
-          : varNodeConst(staticInputVarNodes().back()).upperBound();
+          : staticInputVarNodes().back()->upperBound();
 
   if (_relType == RelationType::REL_TYPE_GT) {
     if (lhsLb > rhsUb) {
       setState(InvariantNodeState::SUBSUMED);
-      staticInputVarNodes().front().tightenDomainType(
+      staticInputVarNode(0).tightenDomainType(
           DomainType::DOM_LOWER_BOUND);
       if (!_fixedRhs.has_value()) {
-        staticInputVarNodes().at(1).tightenDomainType(
+        staticInputVarNode(1).tightenDomainType(
             DomainType::DOM_UPPER_BOUND);
       }
       return;
@@ -103,10 +103,10 @@ void IntRelNode::updateState() {
   if (_relType == RelationType::REL_TYPE_GE) {
     if (lhsLb >= rhsUb) {
       setState(InvariantNodeState::SUBSUMED);
-      staticInputVarNodes().front().tightenDomainType(
+      staticInputVarNode(0).tightenDomainType(
           DomainType::DOM_LOWER_BOUND);
       if (!_fixedRhs.has_value()) {
-        staticInputVarNodes().at(1).tightenDomainType(
+        staticInputVarNode(1).tightenDomainType(
             DomainType::DOM_UPPER_BOUND);
       }
       return;
@@ -116,9 +116,9 @@ void IntRelNode::updateState() {
     if (lhsLb == lhsUb || rhsLb == rhsUb) {
       assert(lhsLb == rhsUb);
       setState(InvariantNodeState::SUBSUMED);
-      staticInputVarNodes().front().tightenDomainType(DomainType::DOM_FIXED);
+      staticInputVarNode(0).tightenDomainType(DomainType::DOM_FIXED);
       if (!_fixedRhs.has_value()) {
-        staticInputVarNodes().at(1).tightenDomainType(DomainType::DOM_FIXED);
+        staticInputVarNode(1).tightenDomainType(DomainType::DOM_FIXED);
       }
       return;
     }
@@ -126,9 +126,9 @@ void IntRelNode::updateState() {
   if (_relType == RelationType::REL_TYPE_NE) {
     if (lhsUb < rhsLb || lhsLb > rhsUb) {
       setState(InvariantNodeState::SUBSUMED);
-      staticInputVarNodes().front().tightenDomainType();
+      staticInputVarNode(0).tightenDomainType();
       if (!_fixedRhs.has_value()) {
-        staticInputVarNodes().at(1).tightenDomainType();
+        staticInputVarNode(1).tightenDomainType();
       }
       return;
     }
@@ -136,10 +136,10 @@ void IntRelNode::updateState() {
   if (_relType == RelationType::REL_TYPE_LE) {
     if (lhsUb <= rhsLb) {
       setState(InvariantNodeState::SUBSUMED);
-      staticInputVarNodes().front().tightenDomainType(
+      staticInputVarNode(0).tightenDomainType(
           DomainType::DOM_UPPER_BOUND);
       if (!_fixedRhs.has_value()) {
-        staticInputVarNodes().at(1).tightenDomainType(
+        staticInputVarNode(1).tightenDomainType(
             DomainType::DOM_LOWER_BOUND);
       }
       return;
@@ -148,10 +148,10 @@ void IntRelNode::updateState() {
   if (_relType == RelationType::REL_TYPE_LT) {
     if (lhsUb < rhsLb) {
       setState(InvariantNodeState::SUBSUMED);
-      staticInputVarNodes().front().tightenDomainType(
+      staticInputVarNode(0).tightenDomainType(
           DomainType::DOM_UPPER_BOUND);
       if (!_fixedRhs.has_value()) {
-        staticInputVarNodes().at(1).tightenDomainType(
+        staticInputVarNode(1).tightenDomainType(
             DomainType::DOM_LOWER_BOUND);
       }
     }
@@ -171,11 +171,11 @@ bool IntRelNode::replace() {
   if (!canBeReplaced()) {
     return false;
   }
-  VarNode& frontVarNodeId = staticInputVarNodes().front();
+  const std::shared_ptr<VarNode>& frontVarNodeId = staticInputVarNodes().front();
   for (size_t i = 1; i < staticInputVarNodes().size(); i++) {
     if (staticInputVarNodes().at(i) != frontVarNodeId) {
-      invariantGraph().replaceVarNode(staticInputVarNodes().at(i),
-                                      frontVarNodeId);
+      invariantGraph().replaceVarNode(staticInputVarNode(i),
+                                      *frontVarNodeId);
     }
   }
   return true;
@@ -190,7 +190,7 @@ void IntRelNode::registerOutputVars(propagation::SolverBase& solver,
     assert(_fixedRhs.has_value());
     setViolationVarId(
         makeSolverConstIntRelation(
-            solver, mapping.solverId(staticInputVarNodes().front()), _relType,
+            solver, mapping.solverId(staticInputVarNode(0)), _relType,
             *_fixedRhs, shouldHold()),
         mapping);
   } else {
@@ -215,7 +215,7 @@ void IntRelNode::registerNode(propagation::SolverBase& solver,
   assert(violationVarId(mapping).isVar());
   assert(shouldHold());
 
-  makeSolverIntRelation(solver, mapping.solverId(staticInputVarNodes().front()),
+  makeSolverIntRelation(solver, mapping.solverId(staticInputVarNode(0)),
                         _relType,
                         mapping.solverId(staticInputVarNodes().back()),
                         violationVarId(mapping), shouldHold());

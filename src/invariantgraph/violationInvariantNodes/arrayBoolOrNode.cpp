@@ -8,6 +8,7 @@
 #include "atlantis/invariantgraph/invariantGraph.hpp"
 #include "atlantis/invariantgraph/varNode.hpp"
 #include "atlantis/invariantgraph/views/boolNotNode.hpp"
+#include "atlantis/invariantgraph/violationInvariantNode.hpp"
 #include "atlantis/propagation/invariants/boolOr.hpp"
 #include "atlantis/propagation/invariants/min.hpp"
 #include "atlantis/propagation/solverBase.hpp"
@@ -16,61 +17,61 @@ namespace atlantis::invariantgraph {
 
 ArrayBoolOrNode::ArrayBoolOrNode(InvariantGraph& graph, VarNode& a, VarNode& b,
                                  VarNode& reified)
-    : ViolationInvariantNode(graph, std::vector<std::shared_ptr<VarNode>>{a, b},
+    : InvariantNode(graph, std::vector<std::shared_ptr<VarNode>>{a.ptr(), b.ptr()},
                              reified) {}
 
 ArrayBoolOrNode::ArrayBoolOrNode(InvariantGraph& graph, VarNode& a, VarNode& b,
                                  const bool shouldHold)
-    : ViolationInvariantNode(graph, std::vector<std::shared_ptr<VarNode>>{a, b},
+    : InvariantNode(graph, std::vector<std::shared_ptr<VarNode>>{a.ptr(), b.ptr()},
                              shouldHold) {}
 
 ArrayBoolOrNode::ArrayBoolOrNode(InvariantGraph& graph,
                                  std::vector<std::shared_ptr<VarNode>>&& inputs,
                                  VarNode& reified)
-    : ViolationInvariantNode(graph, std::move(inputs), reified) {}
+    : InvariantNode(graph, std::move(inputs), reified) {}
 
 ArrayBoolOrNode::ArrayBoolOrNode(InvariantGraph& graph,
                                  std::vector<std::shared_ptr<VarNode>>&& inputs,
                                  const bool shouldHold)
-    : ViolationInvariantNode(graph, std::move(inputs), shouldHold) {}
+    : InvariantNode(graph, std::move(inputs), shouldHold) {}
 
 void ArrayBoolOrNode::init() {
-  ViolationInvariantNode::init();
-  assert(!isReified() || !reifiedVarNodeConst().isIntVar());
+  InvariantNode::init();
+  assert(!isReified() || !reifiedViolationNode()->isIntVar());
   assert(std::ranges::none_of(staticInputVarNodes(),
-                              [&](const std::shared_ptr<VarNode>& vId) {
-                                return varNodeConst(vId).isIntVar();
+                              [&](const std::shared_ptr<VarNode>& vNode) {
+                                return vNode->isIntVar();
                               }));
 }
 
 void ArrayBoolOrNode::postConstraint() {
-  ViolationInvariantNode::postConstraint();
+  InvariantNode::postConstraint();
   if (isReified()) {
     constraintSolver().array_bool_or(
-        toConstraintVarIds(invariantGraphConst(), staticInputVarNodes()),
-        reifiedVarNodeConst().constraintVarId());
+        toConstraintVarIds(staticInputVarNodes()),
+        reifiedViolationNode()->constraintVarId());
   } else {
     constraintSolver().array_bool_or(
-        toConstraintVarIds(invariantGraphConst(), staticInputVarNodes()),
+        toConstraintVarIds(staticInputVarNodes()),
         shouldHold());
   }
 }
 
 void ArrayBoolOrNode::updateState() {
-  ViolationInvariantNode::updateState();
+  InvariantNode::updateState();
   if (!isReified()) {
     bool alwaysHolds = false;
     if (shouldHold()) {
       alwaysHolds = std::ranges::any_of(
-          staticInputVarNodes(), [&](const std::shared_ptr<VarNode>& vId) {
-            return varNodeConst(vId).isFixed() &&
-                   varNodeConst(vId).inDomain(true);
+          staticInputVarNodes(), [&](const std::shared_ptr<VarNode>& vNode) {
+            return vNode->isFixed() &&
+                   vNode->inDomain(true);
           });
     } else {
       alwaysHolds = std::ranges::all_of(
-          staticInputVarNodes(), [&](const std::shared_ptr<VarNode>& vId) {
-            return varNodeConst(vId).isFixed() &&
-                   varNodeConst(vId).inDomain(false);
+          staticInputVarNodes(), [&](const std::shared_ptr<VarNode>& vNode) {
+            return vNode->isFixed() &&
+                   vNode->inDomain(false);
           });
     }
     if (alwaysHolds) {
@@ -81,13 +82,13 @@ void ArrayBoolOrNode::updateState() {
 
   std::vector<std::shared_ptr<VarNode>> varsToRemove;
   varsToRemove.reserve(staticInputVarNodes().size());
-  for (const auto& id : staticInputVarNodes()) {
-    if (varNodeConst(id).isFixed()) {
-      varsToRemove.emplace_back(id);
+  for (const auto& vNode : staticInputVarNodes()) {
+    if (vNode->isFixed()) {
+      varsToRemove.emplace_back(vNode);
     }
   }
-  for (const auto& id : varsToRemove) {
-    removeStaticInputVarNode(id);
+  for (const auto& vNode : varsToRemove) {
+    removeStaticInputVarNode(*vNode);
   }
 
   if (staticInputVarNodes().empty()) {
@@ -105,8 +106,8 @@ bool ArrayBoolOrNode::replace() {
     return false;
   }
   if (staticInputVarNodes().size() == 1 && isReified()) {
-    invariantGraph().replaceVarNode(reifiedViolationNode(),
-                                    staticInputVarNodes().front());
+    invariantGraph().replaceVarNode(*reifiedViolationNode(),
+                                    staticInputVarNode(0));
   }
   return true;
 }

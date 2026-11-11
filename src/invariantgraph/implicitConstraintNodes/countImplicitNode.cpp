@@ -37,7 +37,7 @@ void CountImplicitNode::updateDomainTypes() {
 
 void CountImplicitNode::registerNode(propagation::SolverBase&,
                                      SolverMapping& mapping) const {
-  assert(!mapping.hasNeighborhood(TODO));
+  assert(!mapping.hasNeighborhood(ptr()));
   assert(!outputVarNodes().empty());
   assert(std::ranges::all_of(
       outputVarNodes(), [&](const std::shared_ptr<VarNode>& vNode) {
@@ -48,11 +48,10 @@ void CountImplicitNode::registerNode(propagation::SolverBase&,
   searchVars.reserve(outputVarNodes().size());
 
   for (const auto& vNode : outputVarNodes()) {
-    const auto& varNode = vNode;
-    searchVars.emplace_back(mapping.solverId(vNode->mappingId()), varNode->constDomain());
+    searchVars.emplace_back(mapping.solverId(vNode), vNode->constDomain());
   }
   mapping.setNeighborhood(
-      TODO, std::make_shared<search::neighborhoods::CountNeighborhood>(
+      ptr(), std::make_shared<search::neighborhoods::CountNeighborhood>(
                 std::move(searchVars), _needle, _amount));
 }
 

@@ -54,7 +54,7 @@ class array_bool_andTest : public FznTestBase {
       for (const std::string& input : inputs) {
         if (!isFixed(input)) {
           if (unfixedVar == nullptr) {
-            unfixedVar = varNodeId(input);
+            unfixedVar = varNode(input).ptr();
           } else {
             unfixedVar = nullptr;
             break;
@@ -62,7 +62,7 @@ class array_bool_andTest : public FznTestBase {
         }
       }
       if (unfixedVar != nullptr) {
-        return varNode(output) == unfixedVar;
+        return varNode(output).ptr() == unfixedVar;
       }
     }
     return false;

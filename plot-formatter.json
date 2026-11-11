@@ -155,7 +155,7 @@
       "yscale": "log"
     },
     "GolombRuler": {
-      "model_name": "Golomb Rulers",
+      "model_name": "Golomb Ruler",
       "abbreviation": "GR",
       "yscale": "log",
       "group": 0,

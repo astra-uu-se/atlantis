@@ -76,36 +76,35 @@ SortedUniqueVector duplicateVarNodeIndices(
 }
 
 static std::vector<std::pair<size_t, Int>> allDifferent(
-    InvariantGraph& invariantGraph,
-    const std::vector<std::shared_ptr<VarNode>>& inputVarNodeIds) {
+    const std::vector<std::shared_ptr<VarNode>>& inputVarNodes) {
   // pruned[i] = <index, value> where index is the index of the static
   // variable with singleton domain {value}.
   std::vector<std::pair<size_t, Int>> fixed;
-  fixed.reserve(inputVarNodeIds.size());
+  fixed.reserve(inputVarNodes.size());
 
-  for (size_t i = 0; i < inputVarNodeIds.size(); ++i) {
+  for (size_t i = 0; i < inputVarNodes.size(); ++i) {
     for (const auto& [index, value] : fixed) {
       // remove all fixed values from the current variable:
       assert(index < i);
-      invariantGraph.varNode(inputVarNodeIds[i]).removeValue(value);
+      inputVarNodes[i]->removeValue(value);
     }
-    if (!invariantGraph.varNode(inputVarNodeIds[i]).isFixed()) {
+    if (!inputVarNodes[i]->isFixed()) {
       continue;
     }
     // the variable has a singleton domain
     // Remove all occurrences of the value from previous static variables. Any
     // variable that gets a singleton domain is added to the fixed list.
-    fixed.emplace_back(i, invariantGraph.varNode(inputVarNodeIds[i]).val());
+    fixed.emplace_back(i, inputVarNodes[i]->val());
     for (size_t p = fixed.size() - 1; p < fixed.size(); ++p) {
       const auto& [index, value] = fixed.at(p);
       for (size_t j = 0; j < index; j++) {
         const bool wasConstant =
-            invariantGraph.varNode(inputVarNodeIds[j]).isFixed();
-        invariantGraph.varNode(inputVarNodeIds[j]).removeValue(value);
+            inputVarNodes[j]->isFixed();
+        inputVarNodes[j]->removeValue(value);
         if (!wasConstant &&
-            invariantGraph.varNode(inputVarNodeIds[j]).isFixed()) {
+            inputVarNodes[j]->isFixed()) {
           fixed.emplace_back(j,
-                             invariantGraph.varNode(inputVarNodeIds[j]).val());
+                             inputVarNodes[j]->val());
         }
       }
     }
@@ -116,7 +115,7 @@ static std::vector<std::pair<size_t, Int>> allDifferent(
 std::vector<std::shared_ptr<VarNode>> pruneAllDifferentFree(
     InvariantGraph& invariantGraph,
     const std::vector<std::shared_ptr<VarNode>>& inputVarNodeIds) {
-  const auto fixed = allDifferent(invariantGraph, inputVarNodeIds);
+  const auto fixed = allDifferent(inputVarNodeIds);
   std::vector<bool> isFree(inputVarNodeIds.size(), true);
   for (const auto& index : std::views::keys(fixed)) {
     isFree[index] = false;
@@ -134,12 +133,12 @@ std::vector<std::shared_ptr<VarNode>> pruneAllDifferentFree(
 std::vector<std::shared_ptr<VarNode>> pruneAllDifferentFixed(
     InvariantGraph& invariantGraph,
     const std::vector<std::shared_ptr<VarNode>>& inputVarNodeIds) {
-  const auto fixed = allDifferent(invariantGraph, inputVarNodeIds);
+  const auto fixed = allDifferent(inputVarNodeIds);
   std::vector<std::shared_ptr<VarNode>> fixedVars;
   fixedVars.reserve(fixed.size());
   for (const size_t index : std::views::keys(fixed)) {
     fixedVars.emplace_back(inputVarNodeIds[index]);
-    assert(invariantGraph.varNodeConst(fixedVars.back()).isFixed());
+    assert(fixedVars.back()->isFixed());
   }
   return fixedVars;
 }
@@ -164,13 +163,11 @@ bool removeFirstOccurrence(std::vector<size_t>& vector, const size_t val) {
   return false;
 }
 std::vector<ConstraintVarId> toConstraintVarIds(
-    const InvariantGraph& invariantGraph,
     const std::vector<std::shared_ptr<VarNode>>& varNodeIds) {
   std::vector<ConstraintVarId> constraintVarIds(varNodeIds.size(),
                                                 ConstraintVarId{NULL_NODE_ID});
   for (size_t i = 0; i < varNodeIds.size(); ++i) {
-    constraintVarIds[i] =
-        invariantGraph.varNodeConst(varNodeIds[i]).constraintVarId();
+    constraintVarIds[i] = varNodeIds[i]->constraintVarId();
   }
   return constraintVarIds;
 }
@@ -196,8 +193,8 @@ void postAllEqualOnReplacedVars(
     }
     std::swap(replacedVarNodes.front(), replacedVarNodes.back());
     replacedVarNodes.pop_back();
-    if (!invariantGraph.varNodeConst(oldVarNode).isFixed()) {
-      if (invariantGraph.varNodeConst(oldVarNode).isIntVar()) {
+    if (!oldVarNode->isFixed()) {
+      if (oldVarNode->isIntVar()) {
         invariantGraph.addInvariantNode(std::make_shared<IntAllEqualNode>(
             invariantGraph, std::move(duplicates), true, true));
       } else {
@@ -209,8 +206,7 @@ void postAllEqualOnReplacedVars(
 }
 
 std::pair<std::vector<std::shared_ptr<VarNode>>, SortedUniqueVector>
-gccUpdateState(const InvariantGraph& invariantGraph,
-               const std::vector<std::shared_ptr<VarNode>>& inputs,
+gccUpdateState(const std::vector<std::shared_ptr<VarNode>>& inputs,
                const std::vector<Int>& cover, std::vector<Int>& offsets) {
   std::vector<bool> shouldBeRemoved(inputs.size(), false);
   std::vector<bool> coverIntersectsDomains(cover.size(), false);
@@ -218,14 +214,13 @@ gccUpdateState(const InvariantGraph& invariantGraph,
   for (size_t inputIndex = 0; inputIndex < inputs.size(); inputIndex++) {
     bool domainIntersectsCover = false;
     for (size_t coverIndex = 0; coverIndex < cover.size(); ++coverIndex) {
-      if (invariantGraph.varNodeConst(inputs[inputIndex]).isFixed()) {
-        if (invariantGraph.varNodeConst(inputs[inputIndex]).lowerBound() ==
+      if (inputs[inputIndex]->isFixed()) {
+        if (inputs[inputIndex]->lowerBound() ==
             cover[coverIndex]) {
           ++offsets[coverIndex];
         }
         shouldBeRemoved[inputIndex] = true;
-      } else if (invariantGraph.varNodeConst(inputs[inputIndex])
-                     .inDomain(cover[coverIndex])) {
+      } else if (inputs[inputIndex]->inDomain(cover[coverIndex])) {
         coverIntersectsDomains[coverIndex] = true;
         domainIntersectsCover = true;
       }
@@ -493,8 +488,7 @@ std::vector<std::vector<Int>> violToInt(
 }
 
 std::pair<std::vector<std::shared_ptr<VarNode>>, SortedUniqueVector>
-gccUpdateState(const InvariantGraph& invariantGraph,
-               const std::vector<std::shared_ptr<VarNode>>& inputs,
+gccUpdateState(const std::vector<std::shared_ptr<VarNode>>& inputs,
                const std::vector<Int>& cover, std::vector<Int>& lowerBounds,
                std::vector<Int>& upperBounds) {
   std::vector<bool> coverIntersectsDomains(cover.size(), false);
@@ -503,16 +497,15 @@ gccUpdateState(const InvariantGraph& invariantGraph,
   for (size_t inputIndex = 0; inputIndex < inputs.size(); ++inputIndex) {
     bool domainIntersectsCover = false;
     for (size_t coverIndex = 0; coverIndex < cover.size(); ++coverIndex) {
-      if (invariantGraph.varNodeConst(inputs[inputIndex]).isFixed()) {
-        if (invariantGraph.varNodeConst(inputs[inputIndex]).lowerBound() ==
+      if (inputs[inputIndex]->isFixed()) {
+        if (inputs[inputIndex]->lowerBound() ==
             cover[coverIndex]) {
           --lowerBounds[coverIndex];
           --upperBounds[coverIndex];
         }
         shouldBeRemoved[inputIndex] = true;
         domainIntersectsCover = true;
-      } else if (invariantGraph.varNodeConst(inputs[inputIndex])
-                     .inDomain(cover[coverIndex])) {
+      } else if (inputs[inputIndex]->inDomain(cover[coverIndex])) {
         coverIntersectsDomains[coverIndex] = true;
         domainIntersectsCover = true;
       }
@@ -542,8 +535,7 @@ gccUpdateState(const InvariantGraph& invariantGraph,
   return std::pair<std::vector<std::shared_ptr<VarNode>>, SortedUniqueVector>{
       varsToRemove, SortedUniqueVector(std::move(coverIndicesToRemove))};
 }
-bool gccIsClosed(const InvariantGraph& invariantGraph,
-                 const std::vector<std::shared_ptr<VarNode>>& inputs,
+bool gccIsClosed(const std::vector<std::shared_ptr<VarNode>>& inputs,
                  const std::vector<Int>& cover) {
   const SortedUniqueVector suv(std::vector<Int>{cover});
   return std::ranges::none_of(inputs, [&](const std::shared_ptr<VarNode>& var) {
@@ -551,15 +543,13 @@ bool gccIsClosed(const InvariantGraph& invariantGraph,
   });
 }
 std::vector<std::pair<Int, Int>> gccBounds(
-    const InvariantGraph& invariantGraph,
     const std::vector<std::shared_ptr<VarNode>>& inputs,
     const std::vector<Int>& cover) {
   const std::vector<Int> offsets(cover.size(), 0);
-  return gccBounds(invariantGraph, inputs, cover, offsets);
+  return gccBounds(inputs, cover, offsets);
 }
 
 std::vector<std::pair<Int, Int>> gccBounds(
-    const InvariantGraph& invariantGraph,
     const std::vector<std::shared_ptr<VarNode>>& inputs,
     const std::vector<Int>& cover, const std::vector<Int>& offsets) {
   assert(offsets.size() == cover.size());
@@ -610,11 +600,10 @@ Int maxOverlaps(const std::vector<std::pair<Int, Int>>& intervals) {
     ans = std::max(ans, count);
   }
 
-  return ans;
+  return static_cast<Int>(ans);
 }
 
-Int linearLb(const InvariantGraph& invariantGraph,
-             const std::vector<Int>& coeffs,
+Int linearLb(const std::vector<Int>& coeffs,
              const std::vector<std::shared_ptr<VarNode>>& vars,
              const Int offset) {
   Int lb = offset;
@@ -623,16 +612,16 @@ Int linearLb(const InvariantGraph& invariantGraph,
     if (coeffs[i] == 0) {
       continue;
     }
-    if (invariantGraph.varNodeConst(vars[i]).isIntVar()) {
+    if (vars[i]->isIntVar()) {
       const Int a = overflow::saturatingMul(
-          coeffs[i], invariantGraph.varNodeConst(vars[i]).lowerBound());
+          coeffs[i], vars[i]->lowerBound());
       const Int b = overflow::saturatingMul(
-          coeffs[i], invariantGraph.varNodeConst(vars[i]).upperBound());
+          coeffs[i], vars[i]->upperBound());
       lb = overflow::saturatingAdd(lb, std::min(a, b));
     } else {
       if (coeffs[i] > 0
-              ? !invariantGraph.varNodeConst(vars[i]).inDomain(bool{false})
-              : invariantGraph.varNodeConst(vars[i]).inDomain(bool{true})) {
+              ? !vars[i]->inDomain(bool{false})
+              : vars[i]->inDomain(bool{true})) {
         lb = overflow::saturatingAdd(lb, coeffs[i]);
       }
     }
@@ -640,8 +629,7 @@ Int linearLb(const InvariantGraph& invariantGraph,
   return lb;
 }
 
-Int linearUb(const InvariantGraph& invariantGraph,
-             const std::vector<Int>& coeffs,
+Int linearUb(const std::vector<Int>& coeffs,
              const std::vector<std::shared_ptr<VarNode>>& vars,
              const Int offset) {
   Int ub = offset;
@@ -650,16 +638,16 @@ Int linearUb(const InvariantGraph& invariantGraph,
     if (coeffs[i] == 0) {
       continue;
     }
-    if (invariantGraph.varNodeConst(vars[i]).isIntVar()) {
+    if (vars[i]->isIntVar()) {
       const Int a = overflow::saturatingMul(
-          coeffs[i], invariantGraph.varNodeConst(vars[i]).lowerBound());
+          coeffs[i], vars[i]->lowerBound());
       const Int b = overflow::saturatingMul(
-          coeffs[i], invariantGraph.varNodeConst(vars[i]).upperBound());
+          coeffs[i], vars[i]->upperBound());
       ub = overflow::saturatingAdd(ub, std::max(a, b));
     } else {
       if (coeffs[i] < 0
-              ? !invariantGraph.varNodeConst(vars[i]).inDomain(bool{false})
-              : invariantGraph.varNodeConst(vars[i]).inDomain(bool{true})) {
+              ? !vars[i]->inDomain(bool{false})
+              : vars[i]->inDomain(bool{true})) {
         ub = overflow::saturatingAdd(ub, coeffs[i]);
       }
     }

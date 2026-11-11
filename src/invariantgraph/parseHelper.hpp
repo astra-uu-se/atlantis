@@ -44,7 +44,7 @@ std::vector<Int> toIntVector(const std::vector<bool>& argument);
 bool removeFirstOccurrence(std::vector<size_t>&, size_t);
 
 std::vector<ConstraintVarId> toConstraintVarIds(
-    const InvariantGraph&, const std::vector<std::shared_ptr<VarNode>>&);
+    const std::vector<std::shared_ptr<VarNode>>&);
 
 void postAllEqualOnReplacedVars(
     InvariantGraph& invariantGraph,
@@ -53,29 +53,24 @@ void postAllEqualOnReplacedVars(
 
 [[nodiscard]] std::pair<std::vector<std::shared_ptr<VarNode>>,
                         SortedUniqueVector>
-gccUpdateState(const InvariantGraph& invariantGraph,
-               const std::vector<std::shared_ptr<VarNode>>& inputs,
+gccUpdateState(const std::vector<std::shared_ptr<VarNode>>& inputs,
                const std::vector<Int>& cover, std::vector<Int>& offsets);
 
 [[nodiscard]] std::pair<std::vector<std::shared_ptr<VarNode>>,
                         SortedUniqueVector>
-gccUpdateState(const InvariantGraph& invariantGraph,
-               const std::vector<std::shared_ptr<VarNode>>& inputs,
+gccUpdateState(const std::vector<std::shared_ptr<VarNode>>& inputs,
                const std::vector<Int>& cover, std::vector<Int>& lowerBounds,
                std::vector<Int>& upperBounds);
 
 [[nodiscard]] bool gccIsClosed(
-    const InvariantGraph& invariantGraph,
     const std::vector<std::shared_ptr<VarNode>>& inputs,
     const std::vector<Int>& cover);
 
 [[nodiscard]] std::vector<std::pair<Int, Int>> gccBounds(
-    const InvariantGraph& invariantGraph,
     const std::vector<std::shared_ptr<VarNode>>& inputs,
     const std::vector<Int>& cover);
 
 [[nodiscard]] std::vector<std::pair<Int, Int>> gccBounds(
-    const InvariantGraph& invariantGraph,
     const std::vector<std::shared_ptr<VarNode>>& inputs,
     const std::vector<Int>& cover, const std::vector<Int>& offsets);
 
@@ -161,10 +156,10 @@ inline std::string relToAcronym(const RelationType relType) {
 
 Int maxOverlaps(const std::vector<std::pair<Int, Int>>& intervals);
 
-Int linearLb(const InvariantGraph&, const std::vector<Int>& coeffs,
+Int linearLb(const std::vector<Int>& coeffs,
              const std::vector<std::shared_ptr<VarNode>>& vars, Int offset = 0);
 
-Int linearUb(const InvariantGraph&, const std::vector<Int>& coeffs,
+Int linearUb(const std::vector<Int>& coeffs,
              const std::vector<std::shared_ptr<VarNode>>& vars, Int offset = 0);
 
 }  // namespace atlantis::invariantgraph

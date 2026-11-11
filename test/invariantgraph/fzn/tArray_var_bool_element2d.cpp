@@ -125,7 +125,7 @@ class array_var_bool_element2dTest : public FznTestBase {
         return boolVal(input) == boolVal(output);
       }
       if (!isFixed(input) && !isFixed(output)) {
-        return varNodeId(input) == varNodeId(output);
+        return varNode(input).ptr() == varNode(output).ptr();
       }
       return false;
     }

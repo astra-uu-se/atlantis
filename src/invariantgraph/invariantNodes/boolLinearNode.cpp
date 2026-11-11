@@ -34,7 +34,7 @@ void BoolLinearNode::init() {
 void BoolLinearNode::postConstraint() {
   InvariantNode::postConstraint();
   constraintSolver().bool_lin_eq(
-      _coeffs, toConstraintVarIds(invariantGraphConst(), staticInputVarNodes()),
+      _coeffs, toConstraintVarIds(staticInputVarNodes()),
       outputVarNode(0).constraintVarId(), _rhsOffset);
 }
 
@@ -76,10 +76,8 @@ void BoolLinearNode::updateState() {
 }
 
 bool BoolLinearNode::constrainsOutput(const VarNode&) const {
-  const Int lb = linearLb(invariantGraphConst(), _coeffs, staticInputVarNodes(),
-                          _rhsOffset);
-  const Int ub = linearUb(invariantGraphConst(), _coeffs, staticInputVarNodes(),
-                          _rhsOffset);
+  const Int lb = linearLb(_coeffs, staticInputVarNodes(), _rhsOffset);
+  const Int ub = linearUb(_coeffs, staticInputVarNodes(), _rhsOffset);
   return !outputVarNode(0).constDomain()->contains(lb, ub);
 }
 
@@ -94,7 +92,7 @@ void BoolLinearNode::registerOutputVars(propagation::SolverBase& solver,
   } else if (!staticInputVarNodes().empty()) {
     if (_rhsOffset != 0) {
       makeSolverVar(outputVarNode(0), solver, mapping);
-    } else if (mapping.intermediateId(ptrConst(), 0) == propagation::NULL_ID) {
+    } else if (mapping.intermediateId(ptr(), 0) == propagation::NULL_ID) {
       Int ub = 0;
       Int lb = 0;
       for (const Int c : _coeffs) {
@@ -104,11 +102,11 @@ void BoolLinearNode::registerOutputVars(propagation::SolverBase& solver,
           lb = overflow::saturatingAdd(lb, c);
         }
       }
-      mapping.setIntermediateId(ptrConst(), 0, solver.makeIntVar(lb, lb, ub));
+      mapping.setIntermediateId(ptr(), 0, solver.makeIntVar(lb, lb, ub));
       mapping.setSolverId(
           outputVarNode(0),
           solver.makeIntView<propagation::IntOffsetView>(
-              solver, mapping.intermediateId(ptrConst(), 0), -_rhsOffset));
+              solver, mapping.intermediateId(ptr(), 0), -_rhsOffset));
     }
   }
   assert(std::ranges::all_of(outputVarNodes().begin(), outputVarNodes().end(),
@@ -124,11 +122,11 @@ void BoolLinearNode::registerNode(propagation::SolverBase& solver,
     return;
   }
   assert(mapping.solverId(outputVarNode(0)) != propagation::NULL_ID);
-  assert(mapping.intermediateId(ptrConst(), 0) == propagation::NULL_ID
+  assert(mapping.intermediateId(ptr(), 0) == propagation::NULL_ID
              ? mapping.solverId(outputVarNode(0)).isVar()
              : mapping.solverId(outputVarNode(0)).isView());
-  assert(mapping.intermediateId(ptrConst()) == propagation::NULL_ID ||
-         mapping.intermediateId(ptrConst()).isVar());
+  assert(mapping.intermediateId(ptr()) == propagation::NULL_ID ||
+         mapping.intermediateId(ptr()).isVar());
 
   std::vector<propagation::VarViewId> solverVars;
   std::ranges::transform(staticInputVarNodes(), std::back_inserter(solverVars),
@@ -137,9 +135,9 @@ void BoolLinearNode::registerNode(propagation::SolverBase& solver,
                          });
   solver.makeInvariant<propagation::BoolLinear>(
       solver,
-      mapping.intermediateId(ptrConst()) == propagation::NULL_ID
+      mapping.intermediateId(ptr()) == propagation::NULL_ID
           ? mapping.solverId(outputVarNode(0))
-          : mapping.intermediateId(ptrConst()),
+          : mapping.intermediateId(ptr()),
       std::vector<Int>(_coeffs), std::move(solverVars));
 }
 

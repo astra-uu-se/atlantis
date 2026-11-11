@@ -37,7 +37,7 @@ void ArrayIntMinimumNode::init() {
 
 void ArrayIntMinimumNode::postConstraint() {
   constraintSolver().array_int_minimum(
-      toConstraintVarIds(invariantGraphConst(), staticInputVarNodes()),
+      toConstraintVarIds(staticInputVarNodes()),
       outputVarNode(0).constraintVarId());
 }
 
@@ -132,11 +132,11 @@ void ArrayIntMinimumNode::registerOutputVars(propagation::SolverBase& solver,
             _upperBound));
   } else if (!staticInputVarNodes().empty()) {
     if (_upperBound > staticInputVarNode(0).lowerBound()) {
-      mapping.setIntermediateId(ptrConst(), solver.makeIntVar(0, 0, 0));
+      mapping.setIntermediateId(ptr(), solver.makeIntVar(0, 0, 0));
       mapping.setSolverId(
           outputVarNode(0),
           solver.makeIntView<propagation::IntMinView>(
-              solver, mapping.intermediateId(ptrConst()), _upperBound));
+              solver, mapping.intermediateId(ptr()), _upperBound));
     } else {
       makeSolverVar(outputVarNode(0), solver, mapping);
     }
@@ -160,13 +160,13 @@ void ArrayIntMinimumNode::registerNode(propagation::SolverBase& solver,
       [&](const auto& node) { return mapping.solverId(node); });
 
   assert(mapping.solverId(outputVarNode(0)) != propagation::NULL_ID);
-  assert(mapping.intermediateId(ptrConst()) != propagation::NULL_ID
+  assert(mapping.intermediateId(ptr()) != propagation::NULL_ID
              ? mapping.solverId(outputVarNode(0)).isView()
              : mapping.solverId(outputVarNode(0)).isVar());
   solver.makeInvariant<propagation::Min>(
       solver,
-      mapping.intermediateId(ptrConst()) != propagation::NULL_ID
-          ? mapping.intermediateId(ptrConst())
+      mapping.intermediateId(ptr()) != propagation::NULL_ID
+          ? mapping.intermediateId(ptr())
           : mapping.solverId(outputVarNode(0)),
       std::move(solverVars));
 }

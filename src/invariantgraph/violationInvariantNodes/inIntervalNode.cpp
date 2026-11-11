@@ -13,39 +13,39 @@
 namespace atlantis::invariantgraph {
 
 InIntervalNode::InIntervalNode(InvariantGraph& graph, VarNode& input,
-                               const Int lb, const Int ub, const VarNode& r)
-    : ViolationInvariantNode(graph, {input}, r), _lb(lb), _ub(ub) {}
+                               const Int lb, const Int ub, VarNode& r)
+    : InvariantNode(graph, {input.ptr()}, r), _lb(lb), _ub(ub) {}
 
 InIntervalNode::InIntervalNode(InvariantGraph& graph, VarNode& input,
                                const Int lb, const Int ub,
                                const bool shouldHold)
-    : ViolationInvariantNode(graph, {input}, shouldHold), _lb(lb), _ub(ub) {}
+    : InvariantNode(graph, {input.ptr()}, shouldHold), _lb(lb), _ub(ub) {}
 
 void InIntervalNode::init() {
-  ViolationInvariantNode::init();
+  InvariantNode::init();
   assert(
       !isReified() ||
-      !invariantGraphConst().varNodeConst(reifiedViolationNode()).isIntVar());
+      reifiedViolationNode()->isIntVar());
   assert(std::ranges::all_of(
       staticInputVarNodes().begin(), staticInputVarNodes().end(),
-      [&](const std::shared_ptr<VarNode>& vId) { return vId.isIntVar(); }));
+      [&](const std::shared_ptr<VarNode>& vNode) { return vNode->isIntVar(); }));
 }
 
 void InIntervalNode::postConstraint() {
-  ViolationInvariantNode::postConstraint();
+  InvariantNode::postConstraint();
   if (isReified()) {
     return invariantGraph().constraintSolver().set_in_reif(
-        staticInputVarNodes().front().constraintVarId(), _lb, _ub,
-        reifiedVarNodeConst().constraintVarId());
+        staticInputVarNode(0).constraintVarId(), _lb, _ub,
+        reifiedViolationNode()->constraintVarId());
   }
   invariantGraph().constraintSolver().set_in(
-      staticInputVarNodes().front().constraintVarId(), _lb, _ub, shouldHold());
+      staticInputVarNode(0).constraintVarId(), _lb, _ub, shouldHold());
 }
 
 void InIntervalNode::updateState() {
-  ViolationInvariantNode::updateState();
+  InvariantNode::updateState();
   if (!isReified()) {
-    staticInputVarNodes().front().tightenDomainType();
+    staticInputVarNode(0).tightenDomainType();
     setState(InvariantNodeState::SUBSUMED);
   }
 }
@@ -62,11 +62,11 @@ void InIntervalNode::registerOutputVars(propagation::SolverBase& solver,
     } else {
       assert(!isReified());
       mapping.setIntermediateId(
-          TODO, solver.makeIntView<propagation::InIntervalConst>(
+          ptr(), solver.makeIntView<propagation::InIntervalConst>(
                     solver, mapping.solverId(staticInputVarNodes().front()),
                     _lb, _ub));
       setViolationVarId(solver.makeIntView<propagation::NotEqualConst>(
-                            solver, mapping.intermediateId(TODO), 0),
+                            solver, mapping.intermediateId(ptr()), 0),
                         mapping);
     }
   }

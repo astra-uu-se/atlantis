@@ -37,50 +37,50 @@ IntAllEqualNode::IntAllEqualNode(InvariantGraph& graph, VarNode& a, VarNode& b,
 IntAllEqualNode::IntAllEqualNode(InvariantGraph& graph,
                                  std::vector<std::shared_ptr<VarNode>>&& vars,
                                  VarNode& r, const bool breaksCycle)
-    : ViolationInvariantNode(graph, std::move(vars), r),
+    : InvariantNode(graph, std::move(vars), r),
       _breaksCycle(breaksCycle) {}
 
 IntAllEqualNode::IntAllEqualNode(InvariantGraph& graph,
                                  std::vector<std::shared_ptr<VarNode>>&& vars,
                                  const bool shouldHold, const bool breaksCycle)
-    : ViolationInvariantNode(graph, std::move(vars), shouldHold),
+    : InvariantNode(graph, std::move(vars), shouldHold),
       _breaksCycle(breaksCycle) {}
 
 void IntAllEqualNode::init() {
-  ViolationInvariantNode::init();
+  InvariantNode::init();
   assert(
       !isReified() ||
-      !invariantGraphConst().varNodeConst(reifiedViolationNode()).isIntVar());
+      !reifiedViolationNode()->isIntVar());
   assert(std::ranges::all_of(staticInputVarNodes().begin(),
                              staticInputVarNodes().end(),
-                             [&](VarNode& vId) { return vId.isIntVar(); }));
+                             [&](const std::shared_ptr<VarNode>& vNode) { return vNode->isIntVar(); }));
 }
 
 void IntAllEqualNode::postConstraint() {
-  ViolationInvariantNode::postConstraint();
+  InvariantNode::postConstraint();
   if (staticInputVarNodes().size() == 2) {
     if (isReified()) {
       return constraintSolver().int_eq_reif(
-          staticInputVarNodes().front().constraintVarId(),
-          staticInputVarNodes().at(1).constraintVarId(),
-          reifiedVarNodeConst().constraintVarId());
+          staticInputVarNode(0).constraintVarId(),
+          staticInputVarNode(1).constraintVarId(),
+          reifiedViolationNode()->constraintVarId());
     }
     return constraintSolver().int_eq(
-        staticInputVarNodes().front().constraintVarId(),
-        staticInputVarNodes().at(1).constraintVarId(), shouldHold());
+        staticInputVarNode(0).constraintVarId(),
+        staticInputVarNode(1).constraintVarId(), shouldHold());
   }
   if (isReified()) {
     return constraintSolver().fzn_all_equal_int_reif(
-        toConstraintVarIds(invariantGraphConst(), staticInputVarNodes()),
-        reifiedVarNodeConst().constraintVarId());
+        toConstraintVarIds(staticInputVarNodes()),
+        reifiedViolationNode()->constraintVarId());
   }
   return constraintSolver().fzn_all_equal_int(
-      toConstraintVarIds(invariantGraphConst(), staticInputVarNodes()),
+      toConstraintVarIds(staticInputVarNodes()),
       shouldHold());
 }
 
 void IntAllEqualNode::updateState() {
-  ViolationInvariantNode::updateState();
+  InvariantNode::updateState();
   if (isReified()) {
     return;
   }
@@ -88,15 +88,15 @@ void IntAllEqualNode::updateState() {
     const bool anyFixed =
         staticInputVarNodes().empty() ||
         std::ranges::any_of(staticInputVarNodes(),
-                            [&](const std::shared_ptr<VarNode>& vId) {
-                              return varNodeConst(vId).isFixed();
+                            [&](const std::shared_ptr<VarNode>& vNode) {
+                              return vNode->isFixed();
                             });
     if (anyFixed) {
       assert(std::ranges::all_of(
-          staticInputVarNodes(), [&](const std::shared_ptr<VarNode>& vId) {
-            return varNodeConst(vId).isFixed() &&
-                   varNodeConst(vId).lowerBound() ==
-                       staticInputVarNodes().front().lowerBound();
+          staticInputVarNodes(), [&](const std::shared_ptr<VarNode>& vNode) {
+            return vNode->isFixed() &&
+                   vNode->lowerBound() ==
+                       staticInputVarNode(0).lowerBound();
           }));
       setState(InvariantNodeState::SUBSUMED);
     }
@@ -106,20 +106,20 @@ void IntAllEqualNode::updateState() {
   std::vector<std::shared_ptr<VarNode>> varsToRemove;
   varsToRemove.reserve(staticInputVarNodes().size());
 
-  for (const auto vId : staticInputVarNodes()) {
-    if (!varNodeConst(vId).isFixed()) {
+  for (const auto& vNode : staticInputVarNodes()) {
+    if (!vNode->isFixed()) {
       continue;
     }
     if (!_boundVal.has_value()) {
-      _boundVal = varNodeConst(vId).lowerBound();
-    } else if (*_boundVal != varNodeConst(vId).lowerBound()) {
+      _boundVal = vNode->lowerBound();
+    } else if (*_boundVal != vNode->lowerBound()) {
       setState(InvariantNodeState::SUBSUMED);
       return;
     }
-    varsToRemove.emplace_back(vId);
+    varsToRemove.emplace_back(vNode);
   }
-  for (const auto vId : varsToRemove) {
-    removeStaticInputVarNode(vId);
+  for (const auto& vNode : varsToRemove) {
+    removeStaticInputVarNode(*vNode);
   }
   if (staticInputVarNodes().size() == 1) {
     if (isReified()) {
@@ -130,9 +130,9 @@ void IntAllEqualNode::updateState() {
     } else {
       assert(!shouldHold());
       auto& vNode = staticInputVarNodes().front();
-      if (_boundVal.has_value() && vNode.lowerBound() <= *_boundVal &&
-          *_boundVal <= vNode.upperBound()) {
-        vNode.tightenDomainType(vNode.constDomain()->isInterval()
+      if (_boundVal.has_value() && vNode->lowerBound() <= *_boundVal &&
+          *_boundVal <= vNode->upperBound()) {
+        vNode->tightenDomainType(vNode->constDomain()->isInterval()
                                     ? DomainType::DOM_RANGE
                                     : DomainType::DOM_DOMAIN);
       }
@@ -164,20 +164,19 @@ bool IntAllEqualNode::replace() {
   if (isReified() && staticInputVarNodes().size() == 1 &&
       _boundVal.has_value()) {
     if (*_boundVal) {
-      invariantGraph().replaceVarNode(reifiedViolationNode(),
-                                      staticInputVarNodes().front());
+      invariantGraph().replaceVarNode(*reifiedViolationNode(),
+                                      staticInputVarNode(0));
     } else {
       invariantGraph().addInvariantNode(std::make_shared<BoolNotNode>(
-          invariantGraph(), staticInputVarNodes().front(),
-          reifiedViolationNode()));
+          invariantGraph(), staticInputVarNode(0),
+          *reifiedViolationNode()));
     }
     return true;
   }
   if (!isReified() && shouldHold()) {
     assert(!_breaksCycle);
-    const std::shared_ptr<VarNode>& frontVar = staticInputVarNodes().front();
     for (size_t i = 1; i < staticInputVarNodes().size(); ++i) {
-      invariantGraph().replaceVarNode(staticInputVarNodes().at(i), frontVar);
+      invariantGraph().replaceVarNode(staticInputVarNode(i), staticInputVarNode(0));
     }
     return true;
   }
@@ -186,8 +185,8 @@ bool IntAllEqualNode::replace() {
   assert(!isReified());
   assert(!shouldHold());
   invariantGraph().addInvariantNode(std::make_shared<IntRelNode>(
-      invariantGraph(), staticInputVarNodes().front(),
-      RelationType::REL_TYPE_NE, staticInputVarNodes().back()));
+      invariantGraph(), staticInputVarNode(0),
+      RelationType::REL_TYPE_NE, *staticInputVarNodes().back()));
   return true;
 }
 
@@ -205,41 +204,41 @@ void IntAllEqualNode::registerOutputVars(propagation::SolverBase& solver,
                 solver, mapping.solverId(staticInputVarNodes().front()),
                 _boundVal.value()),
             mapping);
-      } else if (mapping.intermediateId(TODO) == propagation::NULL_ID) {
-        mapping.setIntermediateId(TODO, solver.makeIntVar(0, 0, 0));
+      } else if (mapping.intermediateId(ptr()) == propagation::NULL_ID) {
+        mapping.setIntermediateId(ptr(), solver.makeIntVar(0, 0, 0));
         if (shouldHold()) {
           setViolationVarId(solver.makeIntView<propagation::EqualConst>(
-                                solver, mapping.intermediateId(TODO),
+                                solver, mapping.intermediateId(ptr()),
                                 staticInputVarNodes().size()),
                             mapping);
         } else {
           setViolationVarId(solver.makeIntView<propagation::NotEqualConst>(
-                                solver, mapping.intermediateId(TODO),
+                                solver, mapping.intermediateId(ptr()),
                                 staticInputVarNodes().size()),
                             mapping);
         }
       }
     } else if (staticInputVarNodes().size() == 2) {
       registerViolation(solver, mapping);
-    } else if (mapping.intermediateId(TODO) == propagation::NULL_ID) {
-      mapping.setIntermediateId(TODO, solver.makeIntVar(0, 0, 0));
+    } else if (mapping.intermediateId(ptr()) == propagation::NULL_ID) {
+      mapping.setIntermediateId(ptr(), solver.makeIntVar(0, 0, 0));
       if (shouldHold()) {
         setViolationVarId(solver.makeIntView<propagation::EqualConst>(
-                              solver, mapping.intermediateId(TODO),
+                              solver, mapping.intermediateId(ptr()),
                               staticInputVarNodes().size() - 1),
                           mapping);
       } else {
         assert(!isReified());
         setViolationVarId(solver.makeIntView<propagation::NotEqualConst>(
-                              solver, mapping.intermediateId(TODO),
+                              solver, mapping.intermediateId(ptr()),
                               staticInputVarNodes().size() - 1),
                           mapping);
       }
     }
   }
   assert(std::ranges::all_of(outputVarNodes().begin(), outputVarNodes().end(),
-                             [&](const std::shared_ptr<VarNode>& vId) {
-                               return mapping.solverId(vId) !=
+                             [&](const std::shared_ptr<VarNode>& vNode) {
+                               return mapping.solverId(vNode) !=
                                       propagation::NULL_ID;
                              }));
 }
@@ -260,17 +259,17 @@ void IntAllEqualNode::registerNode(propagation::SolverBase& solver,
                          [&](const auto& id) { return mapping.solverId(id); });
 
   if (_boundVal.has_value()) {
-    assert(mapping.intermediateId(TODO) != propagation::NULL_ID);
-    assert(mapping.intermediateId(TODO).isVar());
+    assert(mapping.intermediateId(ptr()) != propagation::NULL_ID);
+    assert(mapping.intermediateId(ptr()).isVar());
     solver.makeInvariant<propagation::CountConst>(
-        solver, mapping.intermediateId(TODO), _boundVal.value(),
+        solver, mapping.intermediateId(ptr()), _boundVal.value(),
         std::move(inputVarIds));
     return;
   }
 
   if (inputVarIds.size() == 2) {
     assert(violationVarId(mapping).isVar());
-    assert(mapping.intermediateId(TODO) == propagation::NULL_ID);
+    assert(mapping.intermediateId(ptr()) == propagation::NULL_ID);
     if (shouldHold()) {
       solver.makeViolationInvariant<propagation::Equal>(
           solver, violationVarId(mapping), inputVarIds.front(),
@@ -283,11 +282,11 @@ void IntAllEqualNode::registerNode(propagation::SolverBase& solver,
     return;
   }
 
-  assert(mapping.intermediateId(TODO) != propagation::NULL_ID);
-  assert(mapping.intermediateId(TODO).isVar());
+  assert(mapping.intermediateId(ptr()) != propagation::NULL_ID);
+  assert(mapping.intermediateId(ptr()).isVar());
 
   solver.makeViolationInvariant<propagation::AllDifferent>(
-      solver, mapping.intermediateId(TODO), std::move(inputVarIds));
+      solver, mapping.intermediateId(ptr()), std::move(inputVarIds));
 }
 
 std::string IntAllEqualNode::dotLangIdentifier() const {

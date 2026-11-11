@@ -178,11 +178,11 @@ void CountNode::registerNode(propagation::SolverBase& solver,
     return;
   }
   assert(mapping.solverId(outputVarNode(0)) != propagation::NULL_ID);
-  assert(mapping.intermediateId(ptrConst()) == propagation::NULL_ID
+  assert(mapping.intermediateId(ptr()) == propagation::NULL_ID
              ? mapping.solverId(outputVarNode(0)).isVar()
              : mapping.solverId(outputVarNode(0)).isView());
-  assert(mapping.intermediateId(ptrConst()) == propagation::NULL_ID ||
-         mapping.intermediateId(ptrConst()).isVar());
+  assert(mapping.intermediateId(ptr()) == propagation::NULL_ID ||
+         mapping.intermediateId(ptr()).isVar());
 
   std::vector<propagation::VarViewId> solverVars;
   solverVars.reserve(numInputVars());

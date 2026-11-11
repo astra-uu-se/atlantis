@@ -135,10 +135,11 @@ class FznTestBase : public ::testing::Test {
   virtual void move(bool committedValue) = 0;
   virtual void query() = 0;
 
-  [[nodiscard]] VarNode& varNode(const std::string& identifier);
+  [[nodiscard]] VarNode& varNode(const std::string& identifier) const;
 
   [[nodiscard]] const VarNode& varNodeConst(
       const std::string& identifier) const;
+  propagation::VarViewId varId(const VarNode& vNode) const;
 
   [[nodiscard]] propagation::VarViewId varId(
       const std::string& identifier) const;

@@ -80,7 +80,7 @@ VarNode& InvariantGraph::retrieveBoolVarNode(const bool value,
       _constraintSolver->newBoolVar(value), DomainType::DOM_FIXED));
 }
 
-VarNode InvariantGraph::retrieveBoolVarNode(const std::string& identifier,
+VarNode& InvariantGraph::retrieveBoolVarNode(const std::string& identifier,
                                             const DomainType domainType) {
   if (!containsVarNode(identifier)) {
     const std::shared_ptr<VarNode> varNode =
@@ -429,14 +429,14 @@ void InvariantGraph::replaceFixedVars() {
         if (!_intVarNodeIndices.contains(vNode->lowerBound())) {
           _intVarNodeIndices.emplace(vNode->lowerBound(), vNode);
         } else if (_intVarNodeIndices.at(vNode->lowerBound()) != vNode) {
-          replaceVarNode(vNode, _intVarNodeIndices.at(vNode->lowerBound()));
+          replaceVarNode(*vNode, *_intVarNodeIndices.at(vNode->lowerBound()));
         }
       } else {
         const bool val = vNode->inDomain(bool{true});
         const size_t index = val ? 1 : 0;
         assert(_boolVarNodes[index]->inDomain(val));
         if (_boolVarNodes[index] != vNode) {
-          replaceVarNode(vNode, _boolVarNodes[index]);
+          replaceVarNode(*vNode, *_boolVarNodes[index]);
         }
       }
     }
@@ -494,14 +494,14 @@ void InvariantGraph::replaceVarNode(VarNode& oldNode,
 
   while (!oldNode.staticInputTo().empty()) {
     [[maybe_unused]] const auto& invNode = oldNode.staticInputTo().front();
-    invNode->replaceStaticInputVarNode(oldNode, newNode);
+    invNode->replaceStaticInputVarNode(oldNode, newNode.ptr());
     assert(
         std::ranges::none_of(oldNode.staticInputTo(),
                              [&](const std::shared_ptr<InvariantNode>& other) {
                                return other == invNode;
                              }));
     assert(
-        std::ranges::any_of(newNode->staticInputTo(),
+        std::ranges::any_of(newNode.staticInputTo(),
                             [&](const std::shared_ptr<InvariantNode>& other) {
                               return other == invNode;
                             }));
@@ -518,14 +518,14 @@ void InvariantGraph::replaceVarNode(VarNode& oldNode,
 
   while (!oldNode.dynamicInputTo().empty()) {
     [[maybe_unused]] const auto& invNode = oldNode.dynamicInputTo().front();
-    invNode->replaceStaticInputVarNode(*oldNode, newNode);
+    invNode->replaceStaticInputVarNode(oldNode, newNode.ptr());
     assert(
         std::ranges::none_of(oldNode.dynamicInputTo(),
                              [&](const std::shared_ptr<InvariantNode>& other) {
                                return other == invNode;
                              }));
     assert(
-        std::ranges::any_of(newNode->dynamicInputTo(),
+        std::ranges::any_of(newNode.dynamicInputTo(),
                             [&](const std::shared_ptr<InvariantNode>& other) {
                               return other == invNode;
                             }));
@@ -544,25 +544,25 @@ void InvariantGraph::replaceVarNode(VarNode& oldNode,
   if (oldNode.isFixed()) {
     if (oldNode.isIntVar()) {
       if (_intVarNodeIndices.contains(oldNode.lowerBound()) &&
-          _intVarNodeIndices.at(oldNode.lowerBound()) == oldNode) {
+          _intVarNodeIndices.at(oldNode.lowerBound()) == oldNode.ptr()) {
         _intVarNodeIndices.erase(oldNode.lowerBound());
-        _intVarNodeIndices.emplace(oldNode.lowerBound(), newNode);
+        _intVarNodeIndices.emplace(oldNode.lowerBound(), newNode.ptr());
       }
     } else {
       const bool val = oldNode.inDomain(bool{true});
       const size_t index = val ? 1 : 0;
       assert(_boolVarNodes.at(index)->inDomain(val));
-      if (_boolVarNodes.at(index) == oldNode) {
-        _boolVarNodes[index] = newNode;
+      if (_boolVarNodes.at(index) == oldNode.ptr()) {
+        _boolVarNodes[index] = newNode.ptr();
       }
     }
   }
-  for (auto& id : std::views::values(_namedVarNodeIndices)) {
-    if (id == oldNode) {
-      id = newNode;
+  for (auto& nodePtr : std::views::values(_namedVarNodeIndices)) {
+    if (nodePtr == oldNode.ptr()) {
+      nodePtr = newNode.ptr();
     }
   }
-  newNode->setIsOutputVar(newNode->isOutputVar() || oldNode.isOutputVar());
+  newNode.setIsOutputVar(newNode.isOutputVar() || oldNode.isOutputVar());
 }
 
 std::shared_ptr<ImplicitConstraintNode>
@@ -583,13 +583,13 @@ void InvariantGraph::createNeighborhood(SolverBase& solver,
       neighborhoods;
   neighborhoods.reserve(_implicitConstraintNodes.size());
 
-  for (auto const& implicitConstraint : _implicitConstraintNodes) {
-    if (!mapping.hasNeighborhood(TODO)) {
+  for (std::shared_ptr<const ImplicitConstraintNode> implicitConstraint : _implicitConstraintNodes) {
+    if (!mapping.hasNeighborhood(implicitConstraint)) {
       implicitConstraint->registerNode(solver, mapping);
     }
-    if (mapping.hasNeighborhood(TODO)) {
+    if (mapping.hasNeighborhood(implicitConstraint)) {
       neighborhoods.emplace_back(
-          mapping.neighborhood(TODO));
+          mapping.neighborhood(implicitConstraint));
     }
   }
   if (neighborhoods.size() == 1) {
@@ -611,9 +611,9 @@ void InvariantGraph::populateRootNode() {
         (!vNode->staticInputTo().empty() || !vNode->dynamicInputTo().empty() ||
          _objectiveVarNode == vNode) &&
         !vNode->isFixed()) {
-      root().addSearchVarNode(vNode);
+      root().addSearchVarNode(*vNode);
       assert(root().outputVarNodes().back() == vNode);
-      assert(vNode->definingNodes().contains(root()));
+      assert(vNode->definingNodes().contains(std::dynamic_pointer_cast<InvariantNode>(root().ptr())));
     }
   }
 }
@@ -665,7 +665,7 @@ void InvariantGraph::splitMultiDefinedVars() {
               _varNodes[i]->constraintVarId(),
               isFixed ? DomainType::DOM_FIXED : DomainType::DOM_NONE));
 
-      invNode->replaceDefinedVar(*_varNodes[i], splitVarNode);
+      invNode->replaceDefinedVar(*_varNodes[i], *splitVarNode);
 
       if (!isFixed) {
         splitNodes.emplace_back(splitVarNode);
@@ -717,16 +717,16 @@ void InvariantGraph::breakSelfCycles() {
                 std::make_shared<SearchDomain>(outputVar->lowerBound(),
                                                outputVar->upperBound()),
                 outputVar->constraintVarId(), DomainType::DOM_NONE));
-        invNode->replaceDefinedVar(*outputVar, newDefinedVar);
+        invNode->replaceDefinedVar(*outputVar, *newDefinedVar);
         if (outputVar->isIntVar()) {
           addInvariantNode(std::make_shared<IntAllEqualNode>(
-              *this, outputVar, newDefinedVar, true, true));
+              *this, *outputVar, *newDefinedVar, true, true));
         } else {
           addInvariantNode(std::make_shared<BoolAllEqualNode>(
-              *this, outputVar, newDefinedVar, true, true));
+              *this, *outputVar, *newDefinedVar, true, true));
         }
         if (outputVar->definingNodes().empty()) {
-          root().addSearchVarNode(outputVar);
+          root().addSearchVarNode(*outputVar);
         }
         visitedOutputs.emplace(newDefinedVar.get());
       }
@@ -803,13 +803,13 @@ void InvariantGraph::breakCycles() {
       pivotInv->replaceDynamicInputVarNode(*pivotVar, newDefinedVar);
       if (pivotVar->isIntVar()) {
         addInvariantNode(std::make_shared<IntAllEqualNode>(
-            *this, pivotVar, newDefinedVar, true, true));
+            *this, *pivotVar, *newDefinedVar, true, true));
       } else {
         addInvariantNode(std::make_shared<BoolAllEqualNode>(
-            *this, pivotVar, newDefinedVar, true, true));
+            *this, *pivotVar, *newDefinedVar, true, true));
       }
       assert(newDefinedVar->definingNodes().empty());
-      root().addSearchVarNode(newDefinedVar);
+      root().addSearchVarNode(*newDefinedVar);
     }
   }
 }
@@ -851,10 +851,10 @@ void InvariantGraph::createVars(SolverBase& solver,
     if (vNode->staticInputTo().empty() && vNode->dynamicInputTo().empty()) {
       continue;
     }
-    if (mapping.solverId(vNode->mappingId()) == propagation::NULL_ID) {
+    if (mapping.solverId(vNode) == propagation::NULL_ID) {
       assert(vNode->constantValue().has_value());
       const Int constant = *vNode->constantValue();
-      mapping.setSolverId(vNode->mappingId(),
+      mapping.setSolverId(vNode,
                           solver.makeIntVar(constant, constant, constant));
     }
   }
@@ -865,10 +865,10 @@ void InvariantGraph::createVars(SolverBase& solver,
     if (vNode->staticInputTo().empty() && vNode->dynamicInputTo().empty()) {
       continue;
     }
-    if (mapping.solverId(vNode->mappingId()) == propagation::NULL_ID) {
+    if (mapping.solverId(vNode) == propagation::NULL_ID) {
       assert(vNode->constantValue().has_value() &&
              vNode->constantValue().value() == constant);
-      mapping.setSolverId(vNode->mappingId(),
+      mapping.setSolverId(vNode,
                           solver.makeIntVar(constant, constant, constant));
     }
   }
@@ -880,9 +880,9 @@ void InvariantGraph::createVars(SolverBase& solver,
       continue;
     }
     // assert(vNode->isFixed());
-    if (mapping.solverId(vNode->mappingId()) == propagation::NULL_ID) {
+    if (mapping.solverId(vNode) == propagation::NULL_ID) {
       mapping.setSolverId(
-          vNode->mappingId(),
+          vNode,
           solver.makeIntVar(vNode->lowerBound(), vNode->lowerBound(),
                             vNode->lowerBound()));
     }
@@ -915,7 +915,7 @@ void InvariantGraph::createImplicitConstraints(SolverBase& solver,
       assert(std::ranges::all_of(implicitConstraintNode->outputVarNodes(),
                                  [&](const std::shared_ptr<VarNode>& varNode) {
                                    return mapping.solverId(
-                                              varNode->mappingId()) !=
+                                              varNode) !=
                                           propagation::NULL_ID;
                                  }));
       implicitConstraintNode->registerNode(solver, mapping);
@@ -930,7 +930,7 @@ void InvariantGraph::createInvariants(SolverBase& solver,
       assert(std::ranges::all_of(invariantNode->outputVarNodes(),
                                  [&](const std::shared_ptr<VarNode>& varNode) {
                                    return mapping.solverId(
-                                              varNode->mappingId()) !=
+                                              varNode) !=
                                           propagation::NULL_ID;
                                  }));
       invariantNode->registerNode(solver, mapping);
@@ -950,7 +950,7 @@ propagation::VarViewId InvariantGraph::createViolations(
   }
 
   for (auto& vNode : _varNodes) {
-    if (mapping.solverId(vNode->mappingId()) != propagation::NULL_ID) {
+    if (mapping.solverId(vNode) != propagation::NULL_ID) {
       const propagation::VarViewId violationId =
           vNode->postDomainConstraint(solver, mapping);
       if (violationId != propagation::NULL_ID) {
@@ -985,7 +985,7 @@ SolverMapping InvariantGraph::construct(SolverBase& solver) const {
   mapping.setObjectiveDirection(_objectiveDirection);
   if (_objectiveDirection != ObjectiveDirection::NONE &&
       _objectiveVarNode != nullptr) {
-    mapping.setObjectiveId(mapping.solverId(_objectiveVarNode->mappingId()));
+    mapping.setObjectiveId(mapping.solverId(_objectiveVarNode));
     mapping.setObjectiveOptimalValue(_objectiveDirection ==
                                              ObjectiveDirection::MINIMIZE
                                          ? objectiveVarNode().lowerBound()
@@ -1131,7 +1131,7 @@ void InvariantGraph::writeDotFile(std::ostream& o) const {
 
   for (const std::string& identifier : varIdentifiers) {
     const auto& vNode = varNodeConst(identifier);
-    visitedVarNodes.emplace(vNode.constPtr());
+    visitedVarNodes.emplace(vNode.ptrConst());
     if (!vNode.staticInputTo().empty() || !vNode.dynamicInputTo().empty() ||
         !vNode.definingNodes().empty()) {
       vNode.dotLangIdentifier(o, identifier);

@@ -14,19 +14,19 @@ class VarNode;
 BoolRelNode::BoolRelNode(InvariantGraph& graph, VarNode& a,
                          const RelationType relType, VarNode& b,
                          VarNode& r)
-    : ViolationInvariantNode(graph, std::vector<std::shared_ptr<VarNode>>{a.ptr(), b.ptr()},
+    : InvariantNode(graph, std::vector<std::shared_ptr<VarNode>>{a.ptr(), b.ptr()},
                              r),
       _relType(relType) {}
 
 BoolRelNode::BoolRelNode(InvariantGraph& graph, VarNode& a,
                          const RelationType relType, VarNode& b,
                          const bool shouldHold)
-    : ViolationInvariantNode(graph, std::vector<std::shared_ptr<VarNode>>{a.ptr(), b.ptr()},
+    : InvariantNode(graph, std::vector<std::shared_ptr<VarNode>>{a.ptr(), b.ptr()},
                              shouldHold),
       _relType(relType) {}
 
 void BoolRelNode::init() {
-  ViolationInvariantNode::init();
+  InvariantNode::init();
   assert(
       !isReified() ||
       reifiedViolationNode()->isIntVar());
@@ -36,7 +36,7 @@ void BoolRelNode::init() {
 }
 
 void BoolRelNode::postConstraint() {
-  ViolationInvariantNode::postConstraint();
+  InvariantNode::postConstraint();
   if (isReified()) {
     constraintSolver().bool_rel_reif(
         staticInputVarNode(0).constraintVarId(), _relType,
@@ -50,7 +50,7 @@ void BoolRelNode::postConstraint() {
 }
 
 void BoolRelNode::updateState() {
-  ViolationInvariantNode::updateState();
+  InvariantNode::updateState();
   if (!isReified() && !shouldHold()) {
     _relType = relationTypeComplement(_relType);
     setShouldHold(true);

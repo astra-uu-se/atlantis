@@ -36,7 +36,7 @@ void ArrayIntMaximumNode::init() {
 
 void ArrayIntMaximumNode::postConstraint() {
   constraintSolver().array_int_maximum(
-      toConstraintVarIds(invariantGraphConst(), staticInputVarNodes()),
+      toConstraintVarIds(staticInputVarNodes()),
       outputVarNode(0).constraintVarId());
 }
 
@@ -131,11 +131,11 @@ void ArrayIntMaximumNode::registerOutputVars(propagation::SolverBase& solver,
             _lowerBound));
   } else if (!staticInputVarNodes().empty()) {
     if (_lowerBound > staticInputVarNode(0).lowerBound()) {
-      mapping.setIntermediateId(ptrConst(), solver.makeIntVar(0, 0, 0));
+      mapping.setIntermediateId(ptr(), solver.makeIntVar(0, 0, 0));
       mapping.setSolverId(
           outputVarNode(0),
           solver.makeIntView<propagation::IntMaxView>(
-              solver, mapping.intermediateId(ptrConst()), _lowerBound));
+              solver, mapping.intermediateId(ptr()), _lowerBound));
     } else {
       makeSolverVar(outputVarNode(0), solver, mapping);
     }
@@ -158,13 +158,13 @@ void ArrayIntMaximumNode::registerNode(propagation::SolverBase& solver,
       [&](const auto& vNode) { return mapping.solverId(vNode); });
 
   assert(mapping.solverId(outputVarNode(0)) != propagation::NULL_ID);
-  assert(mapping.intermediateId(ptrConst()) != propagation::NULL_ID
+  assert(mapping.intermediateId(ptr()) != propagation::NULL_ID
              ? mapping.solverId(outputVarNode(0)).isView()
              : mapping.solverId(outputVarNode(0)).isVar());
   solver.makeInvariant<propagation::Max>(
       solver,
-      mapping.intermediateId(ptrConst()) != propagation::NULL_ID
-          ? mapping.intermediateId(ptrConst())
+      mapping.intermediateId(ptr()) != propagation::NULL_ID
+          ? mapping.intermediateId(ptr())
           : mapping.solverId(outputVarNode(0)),
       std::move(solverVars));
 }

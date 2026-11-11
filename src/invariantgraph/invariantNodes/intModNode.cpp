@@ -13,34 +13,32 @@ namespace atlantis::invariantgraph {
 
 IntModNode::IntModNode(InvariantGraph& graph, VarNode& numerator,
                        VarNode& denominator, VarNode& remainder)
-    : InvariantNode(graph, {remainder}, {numerator, denominator}) {}
+    : InvariantNode(graph, {remainder.ptr()}, {numerator.ptr(), denominator.ptr()}) {}
 
 void IntModNode::init() {
   InvariantNode::init();
-  assert(varNodeConst(remainder()).isIntVar());
-  assert(varNodeConst(numerator()).isIntVar());
-  assert(varNodeConst(denominator()).isIntVar());
+  assert(remainder().isIntVar());
+  assert(numerator().isIntVar());
+  assert(denominator().isIntVar());
 }
 
 void IntModNode::postConstraint() {
   InvariantNode::postConstraint();
-  constraintSolver().int_mod(varNodeConst(numerator()).constraintVarId(),
-                             varNodeConst(denominator()).constraintVarId(),
-                             varNodeConst(remainder()).constraintVarId());
+  constraintSolver().int_mod(numerator().constraintVarId(),
+                             denominator().constraintVarId(),
+                             remainder().constraintVarId());
 }
 
 void IntModNode::updateState() {
-  if (varNodeConst(remainder()).isFixed()) {
-    auto& nNode = varNode(numerator());
-    auto& dNode = varNode(denominator());
-    const bool overZero = nNode.lowerBound() < 0 && 0 < nNode.upperBound() &&
-                          dNode.lowerBound() < 0 && 0 < dNode.upperBound();
-    if (!nNode.isFixed()) {
-      nNode.tightenDomainType(overZero ? DomainType::DOM_DOMAIN
+  if (remainder().isFixed()) {
+    const bool overZero = numerator().lowerBound() < 0 && 0 < numerator().upperBound() &&
+                          denominator().lowerBound() < 0 && 0 < denominator().upperBound();
+    if (!numerator().isFixed()) {
+      numerator().tightenDomainType(overZero ? DomainType::DOM_DOMAIN
                                        : DomainType::DOM_RANGE);
     }
-    if (!dNode.isFixed()) {
-      dNode.tightenDomainType(overZero ? DomainType::DOM_DOMAIN
+    if (!denominator().isFixed()) {
+      denominator().tightenDomainType(overZero ? DomainType::DOM_DOMAIN
                                        : DomainType::DOM_RANGE);
     }
     setState(InvariantNodeState::SUBSUMED);
@@ -49,23 +47,23 @@ void IntModNode::updateState() {
 
 bool IntModNode::canBeReplaced() const {
   return state() == InvariantNodeState::ACTIVE &&
-         varNodeConst(denominator()).isFixed();
+         denominator().isFixed();
 }
 
 bool IntModNode::replace() {
   if (!canBeReplaced()) {
     return false;
   }
-  assert(varNodeConst(denominator()).isFixed());
+  assert(denominator().isFixed());
   invariantGraph().addInvariantNode(std::make_shared<IntModViewNode>(
       invariantGraph(), numerator(), remainder(),
-      varNodeConst(denominator()).lowerBound()));
+      denominator().lowerBound()));
   return true;
 }
 
 void IntModNode::registerOutputVars(propagation::SolverBase& solver,
                                     SolverMapping& mapping) const {
-  makeSolverVar(outputVarNodes().front(), solver, mapping);
+  makeSolverVar(remainder(), solver, mapping);
   assert(std::ranges::all_of(outputVarNodes().begin(), outputVarNodes().end(),
                              [&](const std::shared_ptr<VarNode>& vId) {
                                return mapping.solverId(vId) !=
@@ -83,14 +81,14 @@ void IntModNode::registerNode(propagation::SolverBase& solver,
       mapping.solverId(numerator()), mapping.solverId(denominator()));
 }
 
-const std::shared_ptr<VarNode>& IntModNode::numerator() const {
-  return staticInputVarNodes().front();
+VarNode& IntModNode::numerator() const {
+  return *staticInputVarNodes().front();
 }
-const std::shared_ptr<VarNode>& IntModNode::denominator() const {
-  return staticInputVarNodes().back();
+VarNode& IntModNode::denominator() const {
+  return *staticInputVarNodes().back();
 }
-const std::shared_ptr<VarNode>& IntModNode::remainder() const {
-  return outputVarNodes().front();
+VarNode& IntModNode::remainder() const {
+  return *outputVarNodes().front();
 }
 
 std::string IntModNode::dotLangIdentifier() const { return "int_mod"; }
