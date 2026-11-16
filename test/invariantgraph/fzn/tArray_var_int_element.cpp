@@ -85,7 +85,7 @@ class array_var_int_elementTest : public FznTestBase {
         return intVal(input) == intVal(output);
       }
       if (!isFixed(input) && !isFixed(output)) {
-        return varNodeId(input) == varNodeId(output);
+        return varNode(input).ptr() == varNode(output).ptr();
       }
       return false;
     }

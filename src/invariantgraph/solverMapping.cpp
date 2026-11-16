@@ -3,7 +3,6 @@
 #include "atlantis/invariantgraph/implicitConstraintNode.hpp"
 #include "atlantis/invariantgraph/invariantNode.hpp"
 #include "atlantis/invariantgraph/varNode.hpp"
-#include "atlantis/invariantgraph/violationInvariantNode.hpp"
 
 namespace atlantis::invariantgraph {
 

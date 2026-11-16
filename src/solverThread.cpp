@@ -77,7 +77,7 @@ void SolverThread::solve() {
     // retrieve the variables that are to be outputted
     std::vector<propagation::VarViewId> outputVarIds;
     outputVarIds.reserve(_outputVarNodeIds.size());
-    for (const auto oId : _outputVarNodeIds) {
+    for (const auto& oId : _outputVarNodeIds) {
       outputVarIds.emplace_back(mapping.solverId(oId));
     }
 
