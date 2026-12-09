@@ -27,17 +27,17 @@ class ArrayElementNodeTestFixture : public NodeTestBase<ArrayElementNode> {
 
   [[nodiscard]] bool isIntElement() const { return _paramData.data == 0; }
 
-  [[nodiscard]] Int computeOutput(const bool isRegistered = false) const {
+  [[nodiscard]] Int computeOutput(const bool isRegistered = false) {
     if (isRegistered) {
-      EXPECT_TRUE(varNodeConst(idxVar).isFixed() ||
+      EXPECT_TRUE(varNode(idxVar).isFixed() ||
                   varId(idxVar) != propagation::NULL_ID);
-      return parVal(parArray.at((varNodeConst(idxVar).isFixed()
-                                     ? varNodeConst(idxVar).lowerBound()
+      return parVal(parArray.at((varNode(idxVar).isFixed()
+                                     ? varNode(idxVar).lowerBound()
                                      : _solver->currentValue(varId(idxVar))) -
                                 offsetIdx));
     }
-    EXPECT_TRUE(varNodeConst(idxVar).isFixed());
-    return parVal(parArray.at(varNodeConst(idxVar).lowerBound() - offsetIdx));
+    EXPECT_TRUE(varNode(idxVar).isFixed());
+    return parVal(parArray.at(varNode(idxVar).lowerBound() - offsetIdx));
   }
 
   void SetUp() override {
@@ -59,7 +59,7 @@ class ArrayElementNodeTestFixture : public NodeTestBase<ArrayElementNode> {
       retrieveIntVarNode(outputVar);
       markOutputVar(outputVar);
       createInvariantNode(*_invariantGraph, std::vector<Int>{parArray},
-                          varNodeId(idxVar), varNodeId(outputVar), offsetIdx);
+                          varNode(idxVar), varNode(outputVar), offsetIdx);
     } else {
       // bool version of element
       outputVar.domain = std::vector<Int>{0, 1};
@@ -71,7 +71,7 @@ class ArrayElementNodeTestFixture : public NodeTestBase<ArrayElementNode> {
       }
       markOutputVar(outputVar);
       createInvariantNode(*_invariantGraph, std::move(boolArray),
-                          varNodeId(idxVar), varNodeId(outputVar), offsetIdx);
+                          varNode(idxVar), varNode(outputVar), offsetIdx);
     }
   }
 };
@@ -80,9 +80,9 @@ TEST_P(ArrayElementNodeTestFixture, construction) {
   expectInputTo(invNode());
   expectOutputOf(invNode());
 
-  EXPECT_EQ(invNode().staticInputVarNodes().front(), varNodeId(idxVar));
+  EXPECT_EQ(*invNode().staticInputVarNodes().front(), varNode(idxVar));
   EXPECT_EQ(invNode().outputVarNodes().size(), 1);
-  EXPECT_EQ(invNode().outputVarNodes().front(), varNodeId(outputVar));
+  EXPECT_EQ(*invNode().outputVarNodes().front(), varNode(outputVar));
 
   std::vector<Int> expectedAs(parArray.size());
   for (size_t i = 0; i < parArray.size(); ++i) {
@@ -156,24 +156,24 @@ TEST(ArrayElementNodeRegression, UpdateStatePrunesOutOfRangeIndexValues) {
   const auto graph = std::make_shared<InvariantGraph>();
   graph->open();
 
-  const auto idx =
+  auto& idxNode =
       graph->retrieveIntVarNode(std::make_shared<SearchDomain>(std::vector<Int>{
                                     std::numeric_limits<Int>::min(), 1}),
                                 "idx");
-  const auto output =
+  auto& outputNode =
       graph->retrieveIntVarNode(std::make_shared<SearchDomain>(-2, 1), "out");
 
-  const auto invId = graph->addInvariantNode(std::make_shared<ArrayElementNode>(
-      *graph, std::vector<Int>{-2, -1, 0, 1}, idx, output, 1));
-  auto& node = dynamic_cast<ArrayElementNode&>(graph->invariantNode(invId));
+  const auto invNode = graph->addInvariantNode(std::make_shared<ArrayElementNode>(
+      *graph, std::vector<Int>{-2, -1, 0, 1}, idxNode, outputNode, 1));
+  auto node = std::dynamic_pointer_cast<ArrayElementNode>(invNode);
   graph->constraintSolver().fixPoint();
   graph->updateDomains();
 
-  EXPECT_NO_THROW(node.updateState());
-  EXPECT_TRUE(graph->varNode(idx).isFixed());
-  EXPECT_EQ(graph->varNode(idx).lowerBound(), 1);
-  EXPECT_TRUE(graph->varNode(output).isFixed());
-  EXPECT_EQ(graph->varNode(output).lowerBound(), -2);
+  EXPECT_NO_THROW(node->updateState());
+  EXPECT_TRUE(idxNode.isFixed());
+  EXPECT_EQ(idxNode.lowerBound(), 1);
+  EXPECT_TRUE(outputNode.isFixed());
+  EXPECT_EQ(outputNode.lowerBound(), -2);
 }
 
 }  // namespace atlantis::testing

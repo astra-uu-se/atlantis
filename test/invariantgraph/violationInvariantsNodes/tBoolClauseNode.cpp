@@ -14,18 +14,18 @@ class BoolClauseNodeTestFixture : public NodeTestBase<BoolClauseNode> {
   Int numPos{2};
   Int numNeg{2};
 
-  [[nodiscard]] bool isViolating(const bool isRegistered = false) const {
+  [[nodiscard]] bool isViolating(const bool isRegistered = false) {
     if (isRegistered) {
       for (const auto& a : posVars) {
         for (const auto& b : negVars) {
-          if (varNodeId(a) == varNodeId(b)) {
+          if (varNode(a) == varNode(b)) {
             return false;
           }
         }
       }
       for (const auto& a : posVars) {
-        if (varNodeConst(a).isFixed()) {
-          if (varNodeConst(a).inDomain(bool{true})) {
+        if (varNode(a).isFixed()) {
+          if (varNode(a).inDomain(bool{true})) {
             return false;
           }
         } else if (_solver->currentValue(varId(a)) == 0) {
@@ -33,8 +33,8 @@ class BoolClauseNodeTestFixture : public NodeTestBase<BoolClauseNode> {
         }
       }
       for (const auto& b : negVars) {
-        if (varNodeConst(b).isFixed()) {
-          if (varNodeConst(b).inDomain(bool{false})) {
+        if (varNode(b).isFixed()) {
+          if (varNode(b).inDomain(bool{false})) {
             return false;
           }
         } else if (_solver->currentValue(varId(b)) > 0) {
@@ -45,19 +45,19 @@ class BoolClauseNodeTestFixture : public NodeTestBase<BoolClauseNode> {
     }
     for (const auto& a : posVars) {
       for (const auto& b : negVars) {
-        if (varNodeConst(a).varNodeId() == varNodeConst(b).varNodeId()) {
+        if (varNode(a) == varNode(b)) {
           return false;
         }
       }
     }
     for (const auto& a : posVars) {
-      const auto& vNode = varNodeConst(a);
+      const auto& vNode = varNode(a);
       if (vNode.inDomain(bool{true})) {
         return false;
       }
     }
     for (const auto& b : negVars) {
-      const auto& vNode = varNodeConst(b);
+      const auto& vNode = varNode(b);
       if (vNode.inDomain(bool{false})) {
         return false;
       }
@@ -108,11 +108,11 @@ class BoolClauseNodeTestFixture : public NodeTestBase<BoolClauseNode> {
       reifiedVar.domain = std::pair<Int, Int>{0, 1};
       retrieveBoolVarNode(reifiedVar);
       markOutputVar(reifiedVar);
-      createInvariantNode(*_invariantGraph, varNodeIds(posVars),
-                          varNodeIds(negVars), varNodeId(reifiedVar));
+      createInvariantNode(*_invariantGraph, varNodes(posVars),
+                          varNodes(negVars), varNode(reifiedVar));
     } else {
-      createInvariantNode(*_invariantGraph, varNodeIds(posVars),
-                          varNodeIds(negVars), shouldHold());
+      createInvariantNode(*_invariantGraph, varNodes(posVars),
+                          varNodes(negVars), shouldHold());
     }
   }
 };
@@ -125,7 +125,7 @@ TEST_P(BoolClauseNodeTestFixture, updateState) {
   if (shouldBeSubsumed()) {
     EXPECT_EQ(invNode().state(), InvariantNodeState::SUBSUMED);
     if (isReified()) {
-      EXPECT_TRUE(varNodeConst(reifiedVar).isFixed());
+      EXPECT_TRUE(varNode(reifiedVar).isFixed());
       const bool expected = isViolating();
       const bool actual = varNode(reifiedVar).inDomain(bool{false});
       EXPECT_EQ(expected, actual);

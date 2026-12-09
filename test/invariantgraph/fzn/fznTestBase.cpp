@@ -190,14 +190,14 @@ bool FznTestBase::inDomain(const std::string& identifier,
 bool FznTestBase::isFixedTo(const std::string& identifier,
                             const bool val) const {
   if (isFixed(identifier)) {
-    return boolVal(identifier, val) == val;
+    return boolVal(identifier, false) == val;
   }
   return false;
 }
 bool FznTestBase::isFixedTo(const std::string& identifier,
                             const Int val) const {
   if (isFixed(identifier)) {
-    return intVal(identifier, val) == val;
+    return intVal(identifier, false) == val;
   }
   return false;
 }

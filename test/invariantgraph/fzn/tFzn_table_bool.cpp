@@ -131,9 +131,8 @@ class fzn_table_boolTest : public FznTestBase {
     }
     const bool subsumed =
         std::ranges::all_of(inputs, [&](const std::string& input) {
-          return varNodeId(input) == NULL_NODE_ID ||
-                 varNodeConst(input).isFixed() ||
-                 varNodeConst(input).staticInputTo().empty();
+          return isFixed(input) ||
+                 varNode(input).staticInputTo().empty();
         });
     if (subsumed) {
       return true;

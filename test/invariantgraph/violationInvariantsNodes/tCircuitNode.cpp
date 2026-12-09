@@ -20,8 +20,8 @@ class CircuitNodeTestFixture : public NodeTestBase<CircuitNode> {
   [[nodiscard]] bool isViolating(bool) const {
     std::vector<Int> values(numInputs, -1);
     for (size_t i = 0; i < inputVars.size(); i++) {
-      values.at(i) = varNodeConst(inputVars.at(i)).isFixed()
-                         ? varNodeConst(inputVars.at(i)).lowerBound()
+      values.at(i) = varNode(inputVars.at(i)).isFixed()
+                         ? varNode(inputVars.at(i)).lowerBound()
                          : _solver->currentValue(varId(inputVars.at(i)));
     }
     std::vector<bool> visited(numInputs, false);
@@ -49,10 +49,10 @@ class CircuitNodeTestFixture : public NodeTestBase<CircuitNode> {
     }
     if (shouldBeReplaced()) {
       for (const auto& var : inputVars) {
-        _invariantGraph->root().addSearchVarNode(varNodeId(var));
+        _invariantGraph->root().addSearchVarNode(varNode(var));
       }
     }
-    createInvariantNode(*_invariantGraph, varNodeIds(inputVars), 1);
+    createInvariantNode(*_invariantGraph, varNodes(inputVars), 1);
   }
 };
 
@@ -126,24 +126,24 @@ TEST(CircuitNodeRegression, UpdateStateRespectsZeroOffsetForTwoNodeCircuit) {
   InvariantGraph graph;
   graph.open();
 
-  const auto a = graph.retrieveIntVarNode(
+  auto& a = graph.retrieveIntVarNode(
       std::make_shared<SearchDomain>(std::vector<Int>{1}), "a");
-  const auto b = graph.retrieveIntVarNode(
+  auto& b = graph.retrieveIntVarNode(
       std::make_shared<SearchDomain>(std::vector<Int>{0}), "b");
 
-  const auto id = graph.addInvariantNode(std::make_shared<CircuitNode>(
-      graph, std::vector<std::shared_ptr<VarNode>>{a, b}, 0));
-  auto& node = dynamic_cast<CircuitNode&>(graph.invariantNode(id));
+  const auto addedInvNode = graph.addInvariantNode(std::make_shared<CircuitNode>(
+      graph, std::vector<std::shared_ptr<VarNode>>{a.ptr(), b.ptr()}, 0));
+  const auto iNode = std::dynamic_pointer_cast<CircuitNode>(addedInvNode);
 
-  EXPECT_NO_THROW(node.updateState());
-  EXPECT_TRUE(graph.varNode(a).isFixed());
-  EXPECT_TRUE(graph.varNode(b).isFixed());
-  EXPECT_EQ(graph.varNode(a).lowerBound(), 1);
-  EXPECT_EQ(graph.varNode(b).lowerBound(), 0);
-  EXPECT_EQ(node.state(), InvariantNodeState::SUBSUMED);
+  EXPECT_NO_THROW(iNode->updateState());
+  EXPECT_TRUE(a.isFixed());
+  EXPECT_TRUE(b.isFixed());
+  EXPECT_EQ(a.lowerBound(), 1);
+  EXPECT_EQ(b.lowerBound(), 0);
+  EXPECT_EQ(iNode->state(), InvariantNodeState::SUBSUMED);
 }
 
-INSTANTIATE_TEST_CASE_P(
+INSTANTIATE_TEST_SUITE_P(
     CircuitNodeTest, CircuitNodeTestFixture,
     ::testing::Values(ParamData{InvariantNodeAction::MAKE_IMPLICIT},
                       ParamData{InvariantNodeAction::REPLACE}));

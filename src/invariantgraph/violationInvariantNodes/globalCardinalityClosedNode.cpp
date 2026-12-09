@@ -37,7 +37,7 @@ GlobalCardinalityClosedNode::GlobalCardinalityClosedNode(
 void GlobalCardinalityClosedNode::init() {
   InvariantNode::init();
   if (isReified()) {
-    assert(outputVarNodes().front()->isIntVar());
+    assert(reifiedViolationNode() != nullptr);
     assert(std::ranges::all_of(
         outputVarNodes().begin() + 1, outputVarNodes().end(),
         [&](const std::shared_ptr<VarNode>& vNode) { return vNode->isIntVar(); }));

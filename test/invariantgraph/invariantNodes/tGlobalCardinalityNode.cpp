@@ -15,12 +15,12 @@ class GlobalCardinalityNodeTestFixture
   std::vector<Var> outputVars;
 
   [[nodiscard]] std::vector<Int> computeOutputs(
-      const bool isRegistered = false) const {
+      const bool isRegistered = false) {
     std::vector<Int> outputVals(cover.size(), 0);
     if (isRegistered) {
       for (const auto& var : inputVars) {
-        const Int value = varNodeConst(var).isFixed()
-                              ? varNodeConst(var).lowerBound()
+        const Int value = varNode(var).isFixed()
+                              ? varNode(var).lowerBound()
                               : _solver->currentValue(varId(var));
         for (size_t j = 0; j < cover.size(); ++j) {
           if (value == cover.at(j)) {
@@ -31,7 +31,7 @@ class GlobalCardinalityNodeTestFixture
       return outputVals;
     }
     for (const auto& var : inputVars) {
-      const Int value = varNodeConst(var).lowerBound();
+      const Int value = varNode(var).lowerBound();
       for (size_t j = 0; j < cover.size(); ++j) {
         if (value == cover.at(j)) {
           outputVals.at(j)++;
@@ -69,8 +69,8 @@ class GlobalCardinalityNodeTestFixture
       markOutputVar(outputVar);
     }
 
-    createInvariantNode(*_invariantGraph, varNodeIds(inputVars),
-                        std::vector<Int>{cover}, varNodeIds(outputVars));
+    createInvariantNode(*_invariantGraph, varNodes(inputVars),
+                        std::vector<Int>{cover}, varNodes(outputVars));
   }
 };
 

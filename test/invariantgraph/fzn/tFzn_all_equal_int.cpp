@@ -23,24 +23,43 @@ class fzn_all_equal_intTest : public FznTestBase {
   std::string reified{"reified"};
 
   [[nodiscard]] bool getValue(const bool committedValue) const {
-    std::vector<Int> vals;
-    vals.reserve(inputs.size());
-    const auto vId = varNodeId(inputs.front());
-    bool sameNodeId = true;
+    std::optional<Int> fixedValue{std::nullopt};
     for (const auto& input : inputs) {
-      if (varNodeId(input) == NULL_NODE_ID) {
-        sameNodeId = false;
-        break;
+      if (!isFixed(input)) {
+        continue;
       }
-      if (varNodeId(input) != vId) {
-        sameNodeId = false;
+      if (!fixedValue.has_value()) {
+        fixedValue = intVal(input, committedValue);
+        continue;
+      }
+      if (!isFixedTo(input, *fixedValue)) {
+        return false;
+      }
+    }
+    std::shared_ptr<VarNode> vNode{nullptr};
+    bool sameNode = true;
+    for (const auto& input : inputs) {
+      if (isFixed(input)) {
+        continue;
+      }
+      if (fixedValue.has_value() && intVal(input, committedValue) != *fixedValue) {
+        return false;
+      }
+      if (vNode == nullptr) {
+        vNode = varNode(input).ptr();
+        continue;
+      }
+      if (varNode(input) != vNode) {
+        sameNode = false;
         break;
       }
     }
-    if (sameNodeId) {
+    if (sameNode) {
       return true;
     }
 
+    std::vector<Int> vals;
+    vals.reserve(inputs.size());
     for (const auto& input : inputs) {
       const Int v = intVal(input, committedValue);
       vals.emplace_back(v);

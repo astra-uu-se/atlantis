@@ -56,8 +56,8 @@ class ArrayVarElementNodeTestFixture
     }
     markOutputVar(outputVar);
 
-    createInvariantNode(*_invariantGraph, varNodeId(idxVar),
-                        varNodeIds(varArray), varNodeId(outputVar), offsetIdx);
+    createInvariantNode(*_invariantGraph, varNode(idxVar),
+                        varNodes(varArray), varNode(outputVar), offsetIdx);
   }
 };
 
@@ -135,44 +135,42 @@ TEST(ArrayVarElementNodeRegression, FixedBoolOutputPrunesIncompatibleIndices) {
   InvariantGraph graph;
   graph.open();
 
-  const auto idx = graph.retrieveIntVarNode(
+  auto& idx = graph.retrieveIntVarNode(
       std::make_shared<SearchDomain>(std::vector<Int>{1, 2}));
-  const auto x1 = graph.retrieveBoolVarNode(false, false);
-  const auto x2 = graph.retrieveBoolVarNode(true, false);
-  const auto output = graph.retrieveBoolVarNode(true, false);
+  auto& x1 = graph.retrieveBoolVarNode(false, false);
+  auto& x2 = graph.retrieveBoolVarNode(true, false);
+  auto& output = graph.retrieveBoolVarNode(true, false);
 
-  const auto nodeId =
+  const auto invNode =
       graph.addInvariantNode(std::make_shared<ArrayVarElementNode>(
-          graph, idx, std::vector<std::shared_ptr<VarNode>>{x1, x2}, output,
+          graph, idx, std::vector<std::shared_ptr<VarNode>>{x1.ptr(), x2.ptr()}, output,
           1));
-  auto& node = dynamic_cast<ArrayVarElementNode&>(graph.invariantNode(nodeId));
   graph.constraintSolver().fixPoint();
   graph.updateDomains();
-  EXPECT_NO_THROW(node.updateState());
-  EXPECT_TRUE(graph.varNode(idx).isFixed());
-  EXPECT_EQ(graph.varNode(idx).lowerBound(), 2);
+  EXPECT_NO_THROW(invNode->updateState());
+  EXPECT_TRUE(idx.isFixed());
+  EXPECT_EQ(idx.lowerBound(), 2);
 }
 
 TEST(ArrayVarElementNodeRegression, FixedIndexAndOutputPruneSelectedChild) {
   InvariantGraph graph;
   graph.open();
 
-  const auto idx = graph.retrieveIntVarNode(
+  auto& idx = graph.retrieveIntVarNode(
       std::make_shared<SearchDomain>(std::vector<Int>{1}));
-  const auto x1 = graph.retrieveBoolVarNode();
-  const auto x2 = graph.retrieveBoolVarNode();
-  const auto output = graph.retrieveBoolVarNode(true, true);
+  auto& x1 = graph.retrieveBoolVarNode();
+  auto& x2 = graph.retrieveBoolVarNode();
+  auto& output = graph.retrieveBoolVarNode(true, true);
 
-  const auto nodeId =
+  const auto invNode =
       graph.addInvariantNode(std::make_shared<ArrayVarElementNode>(
-          graph, idx, std::vector<std::shared_ptr<VarNode>>{x1, x2}, output,
+          graph, idx, std::vector<std::shared_ptr<VarNode>>{x1.ptr(), x2.ptr()}, output,
           1));
-  auto& node = dynamic_cast<ArrayVarElementNode&>(graph.invariantNode(nodeId));
   graph.constraintSolver().fixPoint();
   graph.updateDomains();
-  EXPECT_NO_THROW(node.updateState());
-  EXPECT_TRUE(graph.varNode(x1).isFixed());
-  EXPECT_TRUE(graph.varNode(x1).inDomain(bool{true}));
+  EXPECT_NO_THROW(invNode->updateState());
+  EXPECT_TRUE(x1.isFixed());
+  EXPECT_TRUE(x1.inDomain(bool{true}));
 }
 
 TEST(ArrayVarElementNodeRegression, SameDynamicVars) {
@@ -181,22 +179,21 @@ TEST(ArrayVarElementNodeRegression, SameDynamicVars) {
 
   const std::string x{"x"};
   const std::string output{"output"};
-  const auto idx =
+  auto& idx =
       graph.retrieveIntVarNode(std::make_shared<SearchDomain>(1, 3));
-  const auto xId = graph.retrieveBoolVarNode(x);
-  const auto outputId = graph.retrieveBoolVarNode(output);
+  auto& xId = graph.retrieveBoolVarNode(x);
+  auto& outputId = graph.retrieveBoolVarNode(output);
 
-  const auto nodeId =
+  const auto invNode =
       graph.addInvariantNode(std::make_shared<ArrayVarElementNode>(
-          graph, idx, std::vector<std::shared_ptr<VarNode>>{xId, xId, xId},
+          graph, idx, std::vector<std::shared_ptr<VarNode>>{xId.ptr(), xId.ptr(), xId.ptr()},
           outputId, 1));
-  auto& node = dynamic_cast<ArrayVarElementNode&>(graph.invariantNode(nodeId));
   graph.constraintSolver().fixPoint();
   graph.updateDomains();
-  EXPECT_NO_THROW(node.updateState());
-  EXPECT_TRUE(node.canBeReplaced());
-  EXPECT_TRUE(node.replace());
-  EXPECT_EQ(graph.varNodeId(x), graph.varNodeId(output));
+  EXPECT_NO_THROW(invNode->updateState());
+  EXPECT_TRUE(invNode->canBeReplaced());
+  EXPECT_TRUE(invNode->replace());
+  EXPECT_EQ(graph.varNode(x), graph.varNode(output));
 }
 
 INSTANTIATE_TEST_SUITE_P(

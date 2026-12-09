@@ -37,13 +37,13 @@ class TableInNodeTestFixture : public NodeTestBase<TableInNode> {
     colVals.reserve(inputVars.size());
     for (const auto& inputVar : inputVars) {
       if (isRegistered) {
-        EXPECT_TRUE(varNodeConst(inputVar).isFixed() ||
+        EXPECT_TRUE(varNode(inputVar).isFixed() ||
                     varId(inputVar) != propagation::NULL_ID);
       } else {
-        EXPECT_TRUE(varNodeConst(inputVar).isFixed());
+        EXPECT_TRUE(varNode(inputVar).isFixed());
       }
-      colVals.emplace_back(varNodeConst(inputVar).isFixed()
-                               ? varNodeConst(inputVar).lowerBound()
+      colVals.emplace_back(varNode(inputVar).isFixed()
+                               ? varNode(inputVar).lowerBound()
                                : _solver->currentValue(varId(inputVar)));
     }
     for (const auto& row : table) {
@@ -100,7 +100,7 @@ class TableInNodeTestFixture : public NodeTestBase<TableInNode> {
     if (!shouldBeMadeImplicit()) {
       for (size_t i = 0; i < inputVars.size(); ++i) {
         if (!shouldBeReplaced() || fixedColIndex() != static_cast<Int>(i)) {
-          _invariantGraph->root().addSearchVarNode(varNodeId(inputVars.at(i)));
+          _invariantGraph->root().addSearchVarNode(varNode(inputVars.at(i)));
         }
       }
     }
@@ -140,11 +140,11 @@ class TableInNodeTestFixture : public NodeTestBase<TableInNode> {
         reifiedVar.domain = std::vector<Int>{0, 1};
         retrieveBoolVarNode(reifiedVar);
         markOutputVar(reifiedVar);
-        createInvariantNode(*_invariantGraph, varNodeIds(inputVars),
+        createInvariantNode(*_invariantGraph, varNodes(inputVars),
                             std::vector<std::vector<Int>>{table},
-                            varNodeId(reifiedVar));
+                            varNode(reifiedVar));
       } else {
-        createInvariantNode(*_invariantGraph, varNodeIds(inputVars),
+        createInvariantNode(*_invariantGraph, varNodes(inputVars),
                             std::vector<std::vector<Int>>{table}, shouldHold());
       }
     } else {
@@ -152,11 +152,11 @@ class TableInNodeTestFixture : public NodeTestBase<TableInNode> {
         reifiedVar.domain = std::vector<Int>{0, 1};
         retrieveBoolVarNode(reifiedVar);
 
-        createInvariantNode(*_invariantGraph, varNodeIds(inputVars),
+        createInvariantNode(*_invariantGraph, varNodes(inputVars),
                             std::vector<std::vector<bool>>{boolTable},
-                            varNodeId(reifiedVar));
+                            varNode(reifiedVar));
       } else {
-        createInvariantNode(*_invariantGraph, varNodeIds(inputVars),
+        createInvariantNode(*_invariantGraph, varNodes(inputVars),
                             std::vector<std::vector<bool>>{boolTable},
                             shouldHold());
       }
@@ -171,7 +171,7 @@ TEST_P(TableInNodeTestFixture, construction) {
   EXPECT_EQ(invNode().outputVarNodes().size(), isReified() ? 1 : 0);
 
   EXPECT_THAT(invNode().staticInputVarNodes(),
-              ::testing::ContainerEq(varNodeIds(inputVars)));
+              ::testing::ContainerEq(varNodes(inputVars)));
 }
 
 TEST_P(TableInNodeTestFixture, updateState) {

@@ -15,17 +15,17 @@ class ArrayBoolOrNodeTestFixture : public NodeTestBase<ArrayBoolOrNode> {
   std::vector<Var> inputVars;
   Var reifiedVar{"reified", std::vector<Int>{}, false};
 
-  [[nodiscard]] bool isViolating(const bool isRegistered = false) const {
+  [[nodiscard]] bool isViolating(const bool isRegistered = false) {
     if (isRegistered) {
       return std::ranges::all_of(inputVars, [&](const auto& var) {
-        if (varNodeConst(var).isFixed()) {
-          return !varNodeConst(var).inDomain(bool{true});
+        if (varNode(var).isFixed()) {
+          return !varNode(var).inDomain(bool{true});
         }
         return _solver->currentValue(varId(var)) != 0;
       });
     }
     return std::ranges::all_of(inputVars, [&](const auto& var) {
-      return !varNodeConst(var).inDomain(bool{true});
+      return !varNode(var).inDomain(bool{true});
     });
   }
 
@@ -59,10 +59,10 @@ class ArrayBoolOrNodeTestFixture : public NodeTestBase<ArrayBoolOrNode> {
       reifiedVar.domain = std::vector<Int>{0, 1};
       retrieveBoolVarNode(reifiedVar);
       markOutputVar(reifiedVar);
-      createInvariantNode(*_invariantGraph, varNodeIds(inputVars),
-                          varNodeId(reifiedVar));
+      createInvariantNode(*_invariantGraph, varNodes(inputVars),
+                          varNode(reifiedVar));
     } else {
-      createInvariantNode(*_invariantGraph, varNodeIds(inputVars),
+      createInvariantNode(*_invariantGraph, varNodes(inputVars),
                           shouldHold());
     }
   }

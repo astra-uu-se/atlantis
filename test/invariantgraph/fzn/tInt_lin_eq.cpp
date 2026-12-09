@@ -243,7 +243,7 @@ TEST(IntLinEqRegression, DefinedIntVarKeepsDeclaredDomainOnImport) {
   EXPECT_EQ(outNode.upperBound(), 4);
 }
 
-TEST(IntLinEqRegression, DefinedVarDomainDoesNotConflictWithDefinition) {
+TEST(int_lin_eqRegression, DefinedVarDomainDoesNotConflictWithDefinition) {
   auto model = std::make_shared<Model>();
 
   auto out = std::make_shared<IntVar>(1, 4, "out");

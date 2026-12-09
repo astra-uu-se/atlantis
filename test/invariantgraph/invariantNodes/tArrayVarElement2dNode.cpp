@@ -74,8 +74,8 @@ class ArrayVarElement2dNodeTestFixture
     }
     markOutputVar(outputVar);
 
-    createInvariantNode(*_invariantGraph, varNodeId(rowIdx), varNodeId(colIdx),
-                        varNodeIds(varMatrix), varNodeId(outputVar), rowOffset,
+    createInvariantNode(*_invariantGraph, varNode(rowIdx), varNode(colIdx),
+                        varNodes(varMatrix), varNode(outputVar), rowOffset,
                         colOffset);
   }
 };
@@ -158,58 +158,58 @@ TEST(ArrayVarElement2dNodeRegression, ReplaceHandlesReducedMatrixOffsets) {
   const auto graph = std::make_shared<InvariantGraph>();
   graph->open();
 
-  const auto rowIdx =
+  auto& rowIdx =
       graph->retrieveIntVarNode(std::make_shared<SearchDomain>(1, 2), "row");
-  const auto colIdx =
+  auto& colIdx =
       graph->retrieveIntVarNode(std::make_shared<SearchDomain>(5, 5), "col");
-  const auto output =
+  auto& output =
       graph->retrieveIntVarNode(std::make_shared<SearchDomain>(0, 9), "out");
 
   std::vector<std::shared_ptr<VarNode>> flat;
   flat.reserve(10);
   for (Int r = 0; r < 2; ++r) {
     for (Int c = 0; c < 5; ++c) {
-      flat.emplace_back(graph->retrieveIntVarNode(r * 10 + c, r * 10 + c));
+      flat.emplace_back(graph->retrieveIntVarNode(r * 10 + c, r * 10 + c).ptr());
     }
   }
 
-  const auto invId =
+  const auto invNode =
       graph->addInvariantNode(std::make_shared<ArrayVarElement2dNode>(
           *graph, rowIdx, colIdx, std::move(flat), output, 2, 1, 1));
-  auto& node =
-      dynamic_cast<ArrayVarElement2dNode&>(graph->invariantNode(invId));
+  const auto node =
+      std::dynamic_pointer_cast<ArrayVarElement2dNode>(invNode);
 
-  node.updateState();
-  EXPECT_TRUE(node.canBeReplaced());
-  EXPECT_TRUE(node.replace());
+  node->updateState();
+  EXPECT_TRUE(node->canBeReplaced());
+  EXPECT_TRUE(node->replace());
 }
 
 TEST(ArrayVarElement2dNodeRegression, ReplaceUniformInputMatrix) {
   const auto graph = std::make_shared<FznInvariantGraph>();
   graph->open();
 
-  const auto input =
+  auto& input =
       graph->retrieveIntVarNode(std::make_shared<SearchDomain>(-5, 5));
-  const auto rowIdx =
+  auto& rowIdx =
       graph->retrieveIntVarNode(std::make_shared<SearchDomain>(0, 9));
-  const auto colIdx =
+  auto& colIdx =
       graph->retrieveIntVarNode(std::make_shared<SearchDomain>(0, 9));
-  const auto output =
+  auto& output =
       graph->retrieveIntVarNode(std::make_shared<SearchDomain>(-5, 5));
 
   std::vector<std::vector<std::shared_ptr<VarNode>>> varMatrix(
-      10, std::vector<std::shared_ptr<VarNode>>(10, input));
+      10, std::vector<std::shared_ptr<VarNode>>(10, input.ptr()));
 
   const auto invId =
       graph->addInvariantNode(std::make_shared<ArrayVarElement2dNode>(
           *graph, rowIdx, colIdx, std::move(varMatrix), output, 0, 0));
   const auto& node =
-      dynamic_cast<ArrayVarElement2dNode&>(graph->invariantNode(invId));
-  EXPECT_TRUE(node.canBeReplaced());
-  EXPECT_EQ(node.state(), InvariantNodeState::ACTIVE);
+      std::dynamic_pointer_cast<ArrayVarElement2dNode>(invId);
+  EXPECT_TRUE(node->canBeReplaced());
+  EXPECT_EQ(node->state(), InvariantNodeState::ACTIVE);
   graph->close();
 
-  EXPECT_EQ(node.state(), InvariantNodeState::SUBSUMED);
+  EXPECT_EQ(node->state(), InvariantNodeState::SUBSUMED);
 }
 
 }  // namespace atlantis::testing

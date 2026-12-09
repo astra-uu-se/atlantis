@@ -24,12 +24,12 @@ class IntLinLeImplicitNodeTestFixture : public NodeTestBase<LinLeImplicitNode> {
     }
 
     createImplicitConstraintNode(*_invariantGraph, std::vector<Int>{coeffs},
-                                 varNodeIds(inputVars), bound);
+                                 varNodes(inputVars), bound);
   }
 };
 
 TEST_P(IntLinLeImplicitNodeTestFixture, construction) {
-  EXPECT_EQ(invNode().outputVarNodes(), varNodeIds(inputVars));
+  EXPECT_EQ(invNode().outputVarNodes(), varNodes(inputVars));
 }
 
 TEST_P(IntLinLeImplicitNodeTestFixture, application) {
@@ -50,7 +50,7 @@ TEST_P(IntLinLeImplicitNodeTestFixture, application) {
 
   EXPECT_EQ(_solver->numInvariants(), 0);
 
-  const auto neighborhood = _solverMapping->neighborhood(_invNodeId);
+  const auto neighborhood = _solverMapping->neighborhood(_invNode);
 
   EXPECT_TRUE(dynamic_cast<search::neighborhoods::IntLinLeNeighborhood*>(
       neighborhood.get()));

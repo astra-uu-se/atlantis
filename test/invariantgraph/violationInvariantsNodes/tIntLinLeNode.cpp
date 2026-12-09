@@ -26,8 +26,8 @@ class IntLinLeNodeTestFixture : public NodeTestBase<IntLinRelNode> {
         if (coeffs.at(i) == 0) {
           continue;
         }
-        if (varNodeConst(inputVars.at(i)).isFixed()) {
-          sum += varNodeConst(inputVars.at(i)).lowerBound() * coeffs.at(i);
+        if (varNode(inputVars.at(i)).isFixed()) {
+          sum += varNode(inputVars.at(i)).lowerBound() * coeffs.at(i);
         } else {
           sum += _solver->currentValue(varId(inputVars.at(i))) * coeffs.at(i);
         }
@@ -39,8 +39,8 @@ class IntLinLeNodeTestFixture : public NodeTestBase<IntLinRelNode> {
       if (coeffs.at(i) == 0) {
         continue;
       }
-      EXPECT_TRUE(varNodeConst(inputVars.at(i)).isFixed());
-      sum += varNodeConst(inputVars.at(i)).lowerBound() * coeffs.at(i);
+      EXPECT_TRUE(varNode(inputVars.at(i)).isFixed());
+      sum += varNode(inputVars.at(i)).lowerBound() * coeffs.at(i);
     }
     return sum > bound;
   }
@@ -65,7 +65,7 @@ class IntLinLeNodeTestFixture : public NodeTestBase<IntLinRelNode> {
 
     if (!shouldBeMadeImplicit()) {
       for (const auto& var : inputVars) {
-        _invariantGraph->root().addSearchVarNode(varNodeId(var));
+        _invariantGraph->root().addSearchVarNode(varNode(var));
       }
     }
 
@@ -74,11 +74,11 @@ class IntLinLeNodeTestFixture : public NodeTestBase<IntLinRelNode> {
       retrieveBoolVarNode(reifiedVar);
       markOutputVar(reifiedVar);
       createInvariantNode(*_invariantGraph, std::vector<Int>(coeffs),
-                          varNodeIds(inputVars), RelationType::REL_TYPE_LE,
-                          bound, varNodeId(reifiedVar));
+                          varNodes(inputVars), RelationType::REL_TYPE_LE,
+                          bound, varNode(reifiedVar));
     } else {
       createInvariantNode(*_invariantGraph, std::vector<Int>(coeffs),
-                          varNodeIds(inputVars), RelationType::REL_TYPE_LE,
+                          varNodes(inputVars), RelationType::REL_TYPE_LE,
                           bound, shouldHold());
     }
   }

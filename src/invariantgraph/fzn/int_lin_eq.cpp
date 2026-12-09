@@ -53,7 +53,7 @@ bool int_lin_eq(FznInvariantGraph& graph, std::vector<Int>&& coeffs,
   std::vector<std::shared_ptr<VarNode>> inputVarNodes =
       graph.retrieveVarNodes(inputs);
 
-  std::shared_ptr<VarNode>& definedVarNode =
+  std::shared_ptr<VarNode> definedVarNode =
       inputVarNodes.at(definedVarIndices.front());
 
   for (const Int index : definedVarIndices) {

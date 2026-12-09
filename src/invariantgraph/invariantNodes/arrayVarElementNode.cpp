@@ -22,13 +22,12 @@ ArrayVarElementNode::ArrayVarElementNode(
 
 void ArrayVarElementNode::init() {
   InvariantNode::init();
-  assert(std::ranges::all_of(staticInputVarNodes().begin(),
-                             staticInputVarNodes().end(),
+  assert(std::ranges::all_of(staticInputVarNodes(),
                              [&](const std::shared_ptr<VarNode>& vNode) {
                                return vNode->isIntVar();
                              }));
   assert(std::ranges::all_of(
-      dynamicInputVarNodes().begin(), dynamicInputVarNodes().end(),
+      dynamicInputVarNodes(),
       [&](const std::shared_ptr<VarNode>& node) {
         return outputVarNode(0)
                    .isIntVar() == node->isIntVar();
@@ -101,7 +100,7 @@ void ArrayVarElementNode::updateState() {
     }
     for (size_t j = i + 1; j < dynamicInputVarNodes().size(); ++j) {
       if (!indexIsSupported[j] &&
-          &dynamicInputVarNode(i) == &dynamicInputVarNode(j)) {
+          dynamicInputVarNode(i) == dynamicInputVarNode(j)) {
         indexIsSupported[j] = true;
       }
     }

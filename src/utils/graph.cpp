@@ -68,25 +68,14 @@ bool Iterator::operator!=(const Iterator& other) const {
   return !operator==(other);
 }
 
-inline Node::Node(const size_t i, const size_t prio, std::vector<size_t>&& outStatic) :
-_outgoingStatic(std::move(outStatic)),
-_id(i),
-_priority(prio) {}
-
-Node::Node(const size_t i, const size_t prio, std::vector<size_t>&& outStatic,
-           std::vector<size_t>&& outDynamic) :
-_outgoingStatic(std::move(outStatic)),
-_outgoingDynamic(std::move(outDynamic)),
-_id(i),
-_priority(prio)
-{}
+Node::Node(const size_t index, const size_t prio) : _id(index), _priority(prio) {};
 
 size_t Node::id() const noexcept { return _id; }
 size_t Node::priority() const noexcept { return _priority; }
 
-inline bool Node::isSource() const noexcept { return _incomingStatic.empty() && _incomingDynamic.empty(); }
+bool Node::isSource() const noexcept { return _incomingStatic.empty() && _incomingDynamic.empty(); }
 
-inline bool Node::isSink() const noexcept { return outgoingStatic().empty(); }
+bool Node::isSink() const noexcept { return outgoingStatic().empty(); }
 
 bool Node::isDynamic() const noexcept {
   return !_incomingDynamic.empty();
@@ -114,6 +103,18 @@ const std::vector<size_t>& Node::outgoingStatic() const noexcept {
 
 const std::vector<size_t>& Node::outgoingDynamic() const noexcept {
   return _outgoingDynamic;
+}
+size_t Node::sanitize() {
+  const size_t prevSize = _incomingDynamic.size() + _incomingStatic.size() + _outgoingDynamic.size() + _outgoingStatic.size();
+  std::ranges::sort(_incomingStatic);
+  _incomingStatic.erase(std::ranges::unique(_incomingStatic).begin(), _incomingStatic.end());
+  std::ranges::sort(_incomingDynamic);
+  _incomingDynamic.erase(std::ranges::unique(_incomingDynamic).begin(), _incomingDynamic.end());
+  std::ranges::sort(_outgoingDynamic);
+  _outgoingStatic.erase(std::ranges::unique(_outgoingStatic).begin(), _outgoingStatic.end());
+  std::ranges::sort(_outgoingStatic);
+  _outgoingDynamic.erase(std::ranges::unique(_outgoingDynamic).begin(), _outgoingDynamic.end());
+  return prevSize - _incomingDynamic.size() + _incomingStatic.size() + _outgoingDynamic.size() + _outgoingStatic.size();
 }
 
 const std::vector<size_t>& Node::incomingStatic() const noexcept {
@@ -157,6 +158,21 @@ void Node::removeIncoming(const size_t origin, const bool dynamic) {
     }
   }
 }
+void Node::addOutgoing(const size_t destination, const bool dynamic) {
+  if (dynamic) {
+    _outgoingDynamic.emplace_back(destination);
+  } else {
+    _outgoingStatic.emplace_back(destination);
+  }
+}
+
+void Node::addIncoming(const size_t origin, const bool dynamic) {
+  if (dynamic) {
+    _incomingDynamic.emplace_back(origin);
+  } else {
+    _incomingStatic.emplace_back(origin);
+  }
+}
 
 void Graph::scc_util(size_t nodeId, std::vector<Int>& discoverTime,
                                std::vector<Int>& lowTime,
@@ -198,14 +214,39 @@ void Graph::scc_util(size_t nodeId, std::vector<Int>& discoverTime,
   }
 }
 
-Graph::Graph(const size_t numNodes) { _nodes.reserve(numNodes); }
+Graph::Graph(const size_t numNodes) {
+  _nodes.reserve(numNodes);
+}
 
-void Graph::addNode(Node&& node) {
-  assert(node.id() == _nodes.size());
-  _nodes.emplace_back(std::move(node));
+void Graph::addNode(const size_t prio) {
+  const size_t id = _nodes.size();
+  _nodes.emplace_back(id, prio);
+}
+
+void Graph::addEdges(const std::vector<std::pair<size_t, size_t>>& staticEdges) {
+  for (const auto& [origin, destination] : staticEdges) {
+    assert(origin < _nodes.size());
+    assert(destination < _nodes.size());
+    _nodes[origin].addOutgoing(destination, false);
+    _nodes[destination].addIncoming(origin, false);
+  }
+}
+
+void Graph::addEdges(const std::vector<std::pair<size_t, size_t>>& staticEdges, const std::vector<std::pair<size_t, size_t>>& dynamicEdges) {
+  addEdges(staticEdges);
+  for (const auto& [origin, destination] : dynamicEdges) {
+    assert(origin < _nodes.size());
+    assert(destination < _nodes.size());
+    _nodes[origin].addOutgoing(destination, true);
+    _nodes[destination].addIncoming(origin, true);
+  }
 }
 
 std::vector<std::pair<size_t, size_t>> Graph::breakCycles(const bool includeDynamic) {
+  for (auto& node : _nodes) {
+    node.sanitize();
+  }
+
   const std::vector<std::vector<size_t>> components = scc();
   if (components.empty()) {
     return {};
@@ -315,6 +356,7 @@ std::vector<size_t> Graph::findCycle(const std::vector<size_t>& component,
             assert(componentOfVar.at(id) == componentOfVar.at(start));
             cycle.emplace_back(id);
           }
+          std::ranges::reverse(cycle);
           return cycle;
         }
         if (discoverTime[*iter] < 0) {
@@ -328,13 +370,13 @@ std::vector<size_t> Graph::findCycle(const std::vector<size_t>& component,
 
 std::pair<size_t, size_t> Graph::findPivot(std::vector<size_t>& cycle) const {
   assert(cycle.size() > 1);
-  const auto iter = std::ranges::min_element(cycle, [&](const size_t lhs, const size_t rhs) {
+  const size_t index = std::distance(cycle.begin(), std::ranges::min_element(cycle, [&](const size_t lhs, const size_t rhs) {
     return _nodes[lhs].priority() < _nodes[rhs].priority();
-  });
-  if (iter == cycle.begin()) {
+  }));
+  if (index == cycle.size() - 1) {
     return {cycle.back(), cycle.front()};
   }
-  return {*(iter - 1), *iter};
+  return {cycle[index], cycle[index + 1]};
 }
 
 }  // namespace atlantis

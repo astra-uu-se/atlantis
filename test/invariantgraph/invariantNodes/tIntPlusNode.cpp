@@ -13,12 +13,12 @@ class IntPlusNodeTestFixture : public NodeTestBase<IntPlusNode> {
   std::vector<Var> inputVars;
   Var outputVar{"output", std::vector<Int>{}, true};
 
-  [[nodiscard]] Int computeOutput(const bool isRegistered = false) const {
+  [[nodiscard]] Int computeOutput(const bool isRegistered = false) {
     if (isRegistered) {
       Int sum = 0;
       for (const auto& var : inputVars) {
-        if (varNodeConst(var).isFixed()) {
-          sum += varNodeConst(var).lowerBound();
+        if (varNode(var).isFixed()) {
+          sum += varNode(var).lowerBound();
         } else {
           sum += _solver->currentValue(varId(var));
         }
@@ -27,8 +27,8 @@ class IntPlusNodeTestFixture : public NodeTestBase<IntPlusNode> {
     }
     Int sum = 0;
     for (const auto& var : inputVars) {
-      EXPECT_TRUE(varNodeConst(var).isFixed());
-      sum += varNodeConst(var).lowerBound();
+      EXPECT_TRUE(varNode(var).isFixed());
+      sum += varNode(var).lowerBound();
     }
     return sum;
   }
@@ -56,8 +56,8 @@ class IntPlusNodeTestFixture : public NodeTestBase<IntPlusNode> {
     retrieveIntVarNode(outputVar);
     markOutputVar(outputVar);
 
-    createInvariantNode(*_invariantGraph, varNodeId(inputVars.at(0)),
-                        varNodeId(inputVars.at(1)), varNodeId(outputVar));
+    createInvariantNode(*_invariantGraph, varNode(inputVars.at(0)),
+                        varNode(inputVars.at(1)), varNode(outputVar));
   }
 };
 
@@ -65,11 +65,11 @@ TEST_P(IntPlusNodeTestFixture, construction) {
   expectInputTo(invNode());
   expectOutputOf(invNode());
 
-  const auto expectedInputs = varNodeIds(inputVars);
+  const auto expectedInputs = varNodes(inputVars);
   EXPECT_THAT(expectedInputs, ContainerEq(invNode().staticInputVarNodes()));
 
   EXPECT_EQ(invNode().outputVarNodes().size(), 1);
-  EXPECT_EQ(invNode().outputVarNodes().front(), varNodeId(outputVar));
+  EXPECT_EQ(*invNode().outputVarNodes().front(), varNode(outputVar));
 }
 
 TEST_P(IntPlusNodeTestFixture, updateState) {
@@ -123,9 +123,8 @@ TEST_P(IntPlusNodeTestFixture, propagation) {
     EXPECT_FALSE(varNode(outputVar).isFixed());
     const auto& addantVarNode =
         varNode(varNode(inputVars.front()).isFixed() ? inputVars.back()
-                                                     : inputVars.front())
-            .varNodeId();
-    EXPECT_EQ(outputVar, addantVarNode);
+                                                     : inputVars.front());
+    EXPECT_EQ(varNode(outputVar), addantVarNode);
     return;
   }
 

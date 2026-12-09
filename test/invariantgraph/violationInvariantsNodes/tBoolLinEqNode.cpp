@@ -24,8 +24,8 @@ class BoolLinEqNodeTestFixture : public NodeTestBase<BoolLinRelNode> {
         if (coeffs.at(i) == 0) {
           continue;
         }
-        if (varNodeConst(inputVars.at(i)).isFixed()) {
-          sum += varNodeConst(inputVars.at(i)).inDomain(bool{true})
+        if (varNode(inputVars.at(i)).isFixed()) {
+          sum += varNode(inputVars.at(i)).inDomain(bool{true})
                      ? coeffs.at(i)
                      : 0;
         } else {
@@ -41,9 +41,9 @@ class BoolLinEqNodeTestFixture : public NodeTestBase<BoolLinRelNode> {
       if (coeffs.at(i) == 0) {
         continue;
       }
-      EXPECT_TRUE(varNodeConst(inputVars.at(i)).isFixed());
+      EXPECT_TRUE(varNode(inputVars.at(i)).isFixed());
       sum +=
-          varNodeConst(inputVars.at(i)).inDomain(bool{true}) ? coeffs.at(i) : 0;
+          varNode(inputVars.at(i)).inDomain(bool{true}) ? coeffs.at(i) : 0;
     }
     return sum != bound;
   }
@@ -70,11 +70,11 @@ class BoolLinEqNodeTestFixture : public NodeTestBase<BoolLinRelNode> {
       retrieveBoolVarNode(reifiedVar);
       markOutputVar(reifiedVar);
       createInvariantNode(*_invariantGraph, std::vector<Int>(coeffs),
-                          varNodeIds(inputVars), RelationType::REL_TYPE_EQ,
-                          bound, varNodeId(reifiedVar));
+                          varNodes(inputVars), RelationType::REL_TYPE_EQ,
+                          bound, varNode(reifiedVar));
     } else {
       createInvariantNode(*_invariantGraph, std::vector<Int>(coeffs),
-                          varNodeIds(inputVars), RelationType::REL_TYPE_EQ,
+                          varNodes(inputVars), RelationType::REL_TYPE_EQ,
                           bound, shouldHold());
     }
   }

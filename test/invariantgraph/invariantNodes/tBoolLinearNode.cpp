@@ -13,16 +13,16 @@ class BoolLinearNodeTestFixture : public NodeTestBase<BoolLinearNode> {
   std::vector<Var> inputVars;
   Var outputVar{"output", std::vector<Int>{}, true};
 
-  [[nodiscard]] Int computeOutput(const bool isRegistered = false) const {
+  [[nodiscard]] Int computeOutput(const bool isRegistered = false) {
     if (isRegistered) {
       Int sum = 0;
       for (size_t i = 0; i < coeffs.size(); ++i) {
         if (coeffs.at(i) == 0) {
           continue;
         }
-        if (varNodeConst(inputVars.at(i)).isFixed() ||
+        if (varNode(inputVars.at(i)).isFixed() ||
             varId(inputVars.at(i)) == propagation::NULL_ID) {
-          sum += varNodeConst(inputVars.at(i)).inDomain(bool{true})
+          sum += varNode(inputVars.at(i)).inDomain(bool{true})
                      ? coeffs.at(i)
                      : 0;
         } else {
@@ -38,9 +38,9 @@ class BoolLinearNodeTestFixture : public NodeTestBase<BoolLinearNode> {
       if (coeffs.at(i) == 0) {
         continue;
       }
-      EXPECT_TRUE(varNodeConst(inputVars.at(i)).isFixed());
+      EXPECT_TRUE(varNode(inputVars.at(i)).isFixed());
       sum +=
-          varNodeConst(inputVars.at(i)).inDomain(bool{true}) ? coeffs.at(i) : 0;
+          varNode(inputVars.at(i)).inDomain(bool{true}) ? coeffs.at(i) : 0;
     }
     return sum;
   }
@@ -72,7 +72,7 @@ class BoolLinearNodeTestFixture : public NodeTestBase<BoolLinearNode> {
     markOutputVar(outputVar);
 
     createInvariantNode(*_invariantGraph, std::vector<Int>(coeffs),
-                        varNodeIds(inputVars), varNodeId(outputVar));
+                        varNodes(inputVars), varNode(outputVar));
   }
 };
 

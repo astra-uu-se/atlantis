@@ -5,6 +5,7 @@
 namespace atlantis::testing {
 
 using namespace atlantis::invariantgraph;
+using ::testing::ContainerEq;
 
 class CircuitImplicitNodeTestFixture
     : public NodeTestBase<CircuitImplicitNode> {
@@ -16,10 +17,10 @@ class CircuitImplicitNodeTestFixture
 
   void SetUp() override {
     NodeTestBase::SetUp();
-    a = retrieveIntVarNode(1, 4, "a");
-    b = retrieveIntVarNode(1, 4, "b");
-    c = retrieveIntVarNode(1, 4, "c");
-    d = retrieveIntVarNode(1, 4, "d");
+    a = retrieveIntVarNode(1, 4, "a").ptr();
+    b = retrieveIntVarNode(1, 4, "b").ptr();
+    c = retrieveIntVarNode(1, 4, "c").ptr();
+    d = retrieveIntVarNode(1, 4, "d").ptr();
 
     std::vector<std::shared_ptr<VarNode>> vars{a, b, c, d};
 
@@ -29,15 +30,14 @@ class CircuitImplicitNodeTestFixture
 
 TEST_P(CircuitImplicitNodeTestFixture, construction) {
   const std::vector<std::shared_ptr<VarNode>> expectedVars{a, b, c, d};
-
-  EXPECT_EQ(invNode().outputVarNodes(), expectedVars);
+  EXPECT_THAT(invNode().outputVarNodes(), ContainerEq(expectedVars));
 }
 
 TEST_P(CircuitImplicitNodeTestFixture, application) {
   _solver->open();
   _solverMapping = std::make_shared<SolverMapping>();
   invNode().registerOutputVars(*_solver, *_solverMapping);
-  for (const VarNod& outputVarNode : invNode().outputVarNodes()) {
+  for (const auto& outputVarNode : invNode().outputVarNodes()) {
     EXPECT_NE(varId(outputVarNode), propagation::NULL_ID);
   }
   invNode().registerNode(*_solver, *_solverMapping);
@@ -51,13 +51,13 @@ TEST_P(CircuitImplicitNodeTestFixture, application) {
 
   EXPECT_EQ(_solver->numInvariants(), 0);
 
-  const auto neighborhood = _solverMapping->neighborhood(_invNodeId);
+  const auto neighborhood = _solverMapping->neighborhood(_invNode);
 
   EXPECT_TRUE(dynamic_cast<search::neighborhoods::CircuitNeighborhood*>(
       neighborhood.get()));
 }
 
-INSTANTIATE_TEST_CASE_P(CircuitImplicitNodeTest, CircuitImplicitNodeTestFixture,
+INSTANTIATE_TEST_SUITE_P(CircuitImplicitNodeTest, CircuitImplicitNodeTestFixture,
                         ::testing::Values(ParamData{}));
 
 }  // namespace atlantis::testing

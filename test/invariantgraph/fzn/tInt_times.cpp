@@ -56,10 +56,10 @@ class int_timesTest : public FznTestBase {
       return intVal(a) * intVal(b) == intVal(product);
     }
     if (isFixedTo(a, Int{1})) {
-      return varNodeId(b) == varNodeId(product);
+      return varNode(b) == varNode(product);
     }
     if (isFixedTo(b, Int{1})) {
-      return varNodeId(a) == varNodeId(product);
+      return varNode(a) == varNode(product);
     }
     return false;
   }

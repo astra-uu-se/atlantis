@@ -21,8 +21,8 @@ class IntAllEqualNodeTestFixture : public NodeTestBase<IntAllEqualNode> {
       bool allSameVarNodeId = true;
       for (size_t i = 0; i < inputVars.size(); ++i) {
         for (size_t j = i + 1; j < inputVars.size(); ++j) {
-          if (varNodeConst(inputVars.at(i)).varNodeId() !=
-              varNodeConst(inputVars.at(j)).varNodeId()) {
+          if (varNode(inputVars.at(i)) !=
+              varNode(inputVars.at(j))) {
             allSameVarNodeId = false;
             break;
           }
@@ -35,12 +35,12 @@ class IntAllEqualNodeTestFixture : public NodeTestBase<IntAllEqualNode> {
         return false;
       }
       for (size_t i = 0; i < inputVars.size(); ++i) {
-        const Int iVal = varNodeConst(inputVars.at(i)).isFixed()
-                             ? varNodeConst(inputVars.at(i)).lowerBound()
+        const Int iVal = varNode(inputVars.at(i)).isFixed()
+                             ? varNode(inputVars.at(i)).lowerBound()
                              : _solver->currentValue(varId(inputVars.at(i)));
         for (size_t j = i + 1; j < inputVars.size(); ++j) {
-          const Int jVal = varNodeConst(inputVars.at(j)).isFixed()
-                               ? varNodeConst(inputVars.at(j)).lowerBound()
+          const Int jVal = varNode(inputVars.at(j)).isFixed()
+                               ? varNode(inputVars.at(j)).lowerBound()
                                : _solver->currentValue(varId(inputVars.at(j)));
           if (iVal != jVal) {
             return true;
@@ -52,8 +52,8 @@ class IntAllEqualNodeTestFixture : public NodeTestBase<IntAllEqualNode> {
     bool allSameVarNodeId = true;
     for (size_t i = 0; i < inputVars.size(); ++i) {
       for (size_t j = i + 1; j < inputVars.size(); ++j) {
-        if (varNodeConst(inputVars.at(i)).varNodeId() !=
-            varNodeConst(inputVars.at(j)).varNodeId()) {
+        if (varNode(inputVars.at(i)) !=
+            varNode(inputVars.at(j))) {
           allSameVarNodeId = false;
           break;
         }
@@ -67,8 +67,8 @@ class IntAllEqualNodeTestFixture : public NodeTestBase<IntAllEqualNode> {
     }
     for (size_t i = 0; i < inputVars.size(); ++i) {
       for (size_t j = i + 1; j < inputVars.size(); ++j) {
-        if (varNodeConst(inputVars.at(i)).lowerBound() !=
-            varNodeConst(inputVars.at(j)).lowerBound()) {
+        if (varNode(inputVars.at(i)).lowerBound() !=
+            varNode(inputVars.at(j)).lowerBound()) {
           return true;
         }
       }
@@ -88,16 +88,16 @@ class IntAllEqualNodeTestFixture : public NodeTestBase<IntAllEqualNode> {
       retrieveIntVarNode(inputVars.back());
     }
     for (const auto& var : inputVars) {
-      _invariantGraph->root().addSearchVarNode(varNodeId(var));
+      _invariantGraph->root().addSearchVarNode(varNode(var));
     }
     if (isReified()) {
       reifiedVar.domain = std::vector<Int>{0, 1};
       retrieveBoolVarNode(reifiedVar);
       markOutputVar(reifiedVar);
-      createInvariantNode(*_invariantGraph, varNodeIds(inputVars),
-                          varNodeId(reifiedVar), true);
+      createInvariantNode(*_invariantGraph, varNodes(inputVars),
+                          varNode(reifiedVar), true);
     } else {
-      createInvariantNode(*_invariantGraph, varNodeIds(inputVars), shouldHold(),
+      createInvariantNode(*_invariantGraph, varNodes(inputVars), shouldHold(),
                           true);
     }
   }
@@ -107,16 +107,16 @@ TEST_P(IntAllEqualNodeTestFixture, construction) {
   expectInputTo(invNode());
   expectOutputOf(invNode());
 
-  const auto expectedInputs = varNodeIds(inputVars);
+  const auto expectedInputs = varNodes(inputVars);
   EXPECT_THAT(expectedInputs, ContainerEq(invNode().staticInputVarNodes()));
 
   if (!isReified()) {
     EXPECT_FALSE(invNode().isReified());
-    EXPECT_EQ(invNode().reifiedViolationNode(), NULL_NODE_ID);
+    EXPECT_EQ(invNode().reifiedViolationNode(), nullptr);
   } else {
     EXPECT_TRUE(invNode().isReified());
-    EXPECT_NE(invNode().reifiedViolationNode(), NULL_NODE_ID);
-    EXPECT_EQ(invNode().reifiedViolationNode(), varNodeId(reifiedVar));
+    EXPECT_NE(invNode().reifiedViolationNode(), nullptr);
+    EXPECT_EQ(*invNode().reifiedViolationNode(), varNode(reifiedVar));
   }
 }
 

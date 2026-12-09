@@ -15,15 +15,15 @@ class IntCountNodeTestFixture : public NodeTestBase<CountNode> {
 
   Int needle{2};
 
-  [[nodiscard]] Int computeOutput(const bool isRegistered = false) const {
+  [[nodiscard]] Int computeOutput(const bool isRegistered = false) {
     if (isRegistered) {
       Int occurrences = 0;
       for (const auto& var : inputVars) {
-        if (!varNodeConst(var).inDomain(needle)) {
+        if (!varNode(var).inDomain(needle)) {
           continue;
         }
-        if (varNodeConst(var).isFixed() || varId(var) == propagation::NULL_ID) {
-          EXPECT_TRUE(varNodeConst(var).inDomain(needle));
+        if (varNode(var).isFixed() || varId(var) == propagation::NULL_ID) {
+          EXPECT_TRUE(varNode(var).inDomain(needle));
           ++occurrences;
         } else {
           occurrences += _solver->currentValue(varId(var)) == needle ? 1 : 0;
@@ -34,7 +34,7 @@ class IntCountNodeTestFixture : public NodeTestBase<CountNode> {
     Int occurrences = 0;
     for (const auto& var : inputVars) {
       occurrences +=
-          varNodeConst(var).isFixed() && varNodeConst(var).inDomain(needle) ? 1
+          varNode(var).isFixed() && varNode(var).inDomain(needle) ? 1
                                                                             : 0;
     }
     return occurrences;
@@ -81,8 +81,8 @@ class IntCountNodeTestFixture : public NodeTestBase<CountNode> {
     retrieveIntVarNode(outputVar);
     markOutputVar(outputVar);
 
-    createInvariantNode(*_invariantGraph, varNodeId(outputVar),
-                        varNodeIds(inputVars), needle);
+    createInvariantNode(*_invariantGraph, varNode(outputVar),
+                        varNodes(inputVars), needle);
   }
 };  // namespace atlantis::testing
 
@@ -91,13 +91,12 @@ TEST_P(IntCountNodeTestFixture, construction) {
   expectOutputOf(invNode());
 
   const std::vector<std::shared_ptr<VarNode>> expectedInputs =
-      varNodeIds(inputVars);
+      varNodes(inputVars);
 
-  EXPECT_EQ(invNode().staticInputVarNodes(), expectedInputs);
   EXPECT_THAT(expectedInputs, ContainerEq(invNode().staticInputVarNodes()));
 
   const std::vector<std::shared_ptr<VarNode>> expectedOutputs{
-      varNodeId(outputVar)};
+      varNode(outputVar).ptr()};
 
   EXPECT_EQ(invNode().outputVarNodes(), expectedOutputs);
   EXPECT_THAT(expectedOutputs, ContainerEq(invNode().outputVarNodes()));

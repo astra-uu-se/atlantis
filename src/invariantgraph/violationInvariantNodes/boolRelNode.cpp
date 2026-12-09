@@ -29,7 +29,7 @@ void BoolRelNode::init() {
   InvariantNode::init();
   assert(
       !isReified() ||
-      reifiedViolationNode()->isIntVar());
+      reifiedViolationNode() != nullptr);
   assert(std::ranges::none_of(
       staticInputVarNodes().begin(), staticInputVarNodes().end(),
       [&](const std::shared_ptr<VarNode>& vNode) { return vNode->isIntVar(); }));

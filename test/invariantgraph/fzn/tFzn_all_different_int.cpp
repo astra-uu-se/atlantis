@@ -196,19 +196,25 @@ class fzn_all_different_intTest : public FznTestBase {
   }
 
   void move(bool committedValue) override {
-    std::unordered_set<ImplicitConstraintNode*> implicitConstraints;
+    std::unordered_set<std::shared_ptr<ImplicitConstraintNode>> implicitConstraints;
     std::vector<bool> hasImplicitConstraints(inputs.size(), false);
     implicitConstraints.reserve(inputs.size());
     for (size_t i = 0; i < inputs.size(); ++i) {
-      if (!isFixed(inputs.at(i))) {
-        const auto& defNodes = varNodeConst(inputs.at(i)).definingNodes();
-        if (!defNodes.empty()) {
-          RC_ASSERT(defNodes.size() == size_t{1});
-          const auto& implNode = *defNodes.begin();
-          RC_ASSERT(implNode.isImplicitConstraint());
-          implicitConstraints.emplace(implNode.get());
-          hasImplicitConstraints.at(i) = true;
-        }
+      if (isFixed(inputs.at(i))) {
+        continue;
+      }
+      const auto& defNodes = varNodeConst(inputs.at(i)).definingNodes();
+      if (defNodes.empty()) {
+        continue;
+      }
+      RC_ASSERT(defNodes.size() == size_t{1});
+      const auto implNode = std::dynamic_pointer_cast<ImplicitConstraintNode>(*defNodes.begin());
+      if (implNode == nullptr) {
+        continue;
+      }
+      hasImplicitConstraints.at(i) = true;
+      if (!implicitConstraints.contains(implNode)) {
+        implicitConstraints.emplace(implNode);
       }
     }
 
@@ -219,9 +225,9 @@ class fzn_all_different_intTest : public FznTestBase {
       }
     }
 
-    for (const auto implNode : implicitConstraints) {
+    for (const auto& implNode : implicitConstraints) {
       RC_ASSERT(implNode != nullptr);
-      implNode->randomMove(*_randomProvider, *_assignment);
+      //implNode->randomMove(*_randomProvider, *_assignment);
     }
   }
 

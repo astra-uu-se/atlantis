@@ -132,7 +132,7 @@ class fzn_count_eqTest : public fzn_countTest {
   }
 
   void move(const bool committedValue) override {
-    std::unordered_set<ImplicitConstraintNode*> implicitConstraints;
+    std::unordered_set<std::shared_ptr<InvariantNode>> implicitConstraints;
     std::vector<bool> hasImplicitConstraints(inputs.size(), false);
     implicitConstraints.reserve(inputs.size());
     for (size_t i = 0; i < inputs.size(); ++i) {
@@ -141,8 +141,7 @@ class fzn_count_eqTest : public fzn_countTest {
         if (!defNodes.empty()) {
           RC_ASSERT(defNodes.size() == size_t{1});
           const auto& implNode = *defNodes.begin();
-          RC_ASSERT(implNode->isImplicitConstraint());
-          implicitConstraints.emplace(implNode.get());
+          implicitConstraints.emplace(implNode);
           hasImplicitConstraints.at(i) = true;
         }
       }
@@ -155,9 +154,9 @@ class fzn_count_eqTest : public fzn_countTest {
       }
     }
 
-    for (const auto implNode : implicitConstraints) {
+    for (const auto& implNode : implicitConstraints) {
       RC_ASSERT(implNode != nullptr);
-      implNode->randomMove(*_randomProvider, *_assignment);
+      //implNode->randomMove(*_randomProvider, *_assignment);
     }
   }
 

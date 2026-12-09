@@ -44,7 +44,7 @@ void AllDifferentNode::init() {
   InvariantNode::init();
   assert(
       !isReified() ||
-      reifiedViolationNode()->isIntVar());
+      reifiedViolationNode() != nullptr);
   assert(std::ranges::all_of(
       staticInputVarNodes().begin(), staticInputVarNodes().end(),
       [&](const std::shared_ptr<VarNode>& vNode) { return vNode->isIntVar(); }));
@@ -170,7 +170,7 @@ void AllDifferentNode::registerOutputVars(propagation::SolverBase& solver,
   }
   assert(outputVarNodes().size() <= 1);
   assert(outputVarNodes().empty() ||
-         std::ranges::all_of(outputVarNodes().begin(), outputVarNodes().end(),
+         std::ranges::all_of(outputVarNodes(),
                              [&](const std::shared_ptr<VarNode>& vId) {
                                return mapping.solverId(vId) !=
                                       propagation::NULL_ID;

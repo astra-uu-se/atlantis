@@ -12,12 +12,12 @@ class ArrayIntMaximumNodeTestFixture
   std::vector<Var> inputVars;
   Var outputVar{"output", std::vector<Int>{}, true};
 
-  [[nodiscard]] Int computeOutput(const bool isRegistered = false) const {
+  [[nodiscard]] Int computeOutput(const bool isRegistered = false) {
     if (isRegistered) {
       Int val = std::numeric_limits<Int>::min();
       for (const auto& var : inputVars) {
-        if (varNodeConst(var).isFixed() || varId(var) == propagation::NULL_ID) {
-          val = std::max(val, varNodeConst(var).upperBound());
+        if (varNode(var).isFixed() || varId(var) == propagation::NULL_ID) {
+          val = std::max(val, varNode(var).upperBound());
         } else {
           val = std::max(val, _solver->currentValue(varId(var)));
         }
@@ -26,7 +26,7 @@ class ArrayIntMaximumNodeTestFixture
     }
     Int val = std::numeric_limits<Int>::min();
     for (const auto& var : inputVars) {
-      val = std::max(val, varNodeConst(var).upperBound());
+      val = std::max(val, varNode(var).upperBound());
     }
     return val;
   }
@@ -51,8 +51,8 @@ class ArrayIntMaximumNodeTestFixture
     retrieveIntVarNode(outputVar);
     markOutputVar(outputVar);
 
-    createInvariantNode(*_invariantGraph, varNodeIds(inputVars),
-                        varNodeId(outputVar));
+    createInvariantNode(*_invariantGraph, varNodes(inputVars),
+                        varNode(outputVar));
   }
 };
 

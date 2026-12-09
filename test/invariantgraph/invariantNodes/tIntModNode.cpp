@@ -11,19 +11,19 @@ class IntModNodeTestFixture : public NodeTestBase<IntModNode> {
   Var denominatorVar{"denominator", std::vector<Int>{}, true};
   Var outputVar{"output", std::vector<Int>{}, true};
 
-  [[nodiscard]] Int computeOutput(const bool isRegistered = false) const {
+  [[nodiscard]] Int computeOutput(const bool isRegistered = false) {
     if (isRegistered) {
-      const Int numerator = varNodeConst(numeratorVar).isFixed()
-                                ? varNodeConst(numeratorVar).lowerBound()
+      const Int numerator = varNode(numeratorVar).isFixed()
+                                ? varNode(numeratorVar).lowerBound()
                                 : _solver->currentValue(varId(numeratorVar));
       const Int denominator =
-          varNodeConst(denominatorVar).isFixed()
-              ? varNodeConst(denominatorVar).lowerBound()
+          varNode(denominatorVar).isFixed()
+              ? varNode(denominatorVar).lowerBound()
               : _solver->currentValue(varId(denominatorVar));
       return denominator != 0 ? numerator % denominator : 0;
     }
-    const Int numerator = varNodeConst(numeratorVar).lowerBound();
-    const Int denominator = varNodeConst(denominatorVar).lowerBound();
+    const Int numerator = varNode(numeratorVar).lowerBound();
+    const Int denominator = varNode(denominatorVar).lowerBound();
     return denominator != 0 ? numerator % denominator : 0;
   }
 
@@ -37,8 +37,8 @@ class IntModNodeTestFixture : public NodeTestBase<IntModNode> {
     retrieveIntVarNode(outputVar);
     markOutputVar(outputVar);
 
-    createInvariantNode(*_invariantGraph, varNodeId(numeratorVar),
-                        varNodeId(denominatorVar), varNodeId(outputVar));
+    createInvariantNode(*_invariantGraph, varNode(numeratorVar),
+                        varNode(denominatorVar), varNode(outputVar));
   }
 };
 
@@ -57,7 +57,7 @@ TEST_P(IntModNodeTestFixture, propagation) {
 
   std::vector<propagation::VarViewId> inputVarIds;
   for (const auto& varNode : std::array<std::shared_ptr<VarNode>, 2>{
-           varNode(numeratorVar), varNode(denominatorVar)}) {
+           varNode(numeratorVar).ptr(), varNode(denominatorVar).ptr()}) {
     if (!varNode->isFixed()) {
       EXPECT_NE(varId(varNode), propagation::NULL_ID);
       inputVarIds.emplace_back(varId(varNode));

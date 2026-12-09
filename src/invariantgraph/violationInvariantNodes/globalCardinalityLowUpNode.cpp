@@ -55,7 +55,7 @@ void GlobalCardinalityLowUpNode::init() {
   InvariantNode::init();
   assert(
       !isReified() ||
-      reifiedViolationNode()->isIntVar());
+      reifiedViolationNode() != nullptr);
   assert(std::ranges::all_of(
       outputVarNodes().begin() + (isReified() ? 1 : 0), outputVarNodes().end(),
       [&](const std::shared_ptr<VarNode>& vNode) { return vNode->isIntVar(); }));

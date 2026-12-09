@@ -18,15 +18,15 @@ class IntLinEqNodeTestFixture : public NodeTestBase<IntLinRelNode> {
 
   Int bound = 0;
 
-  [[nodiscard]] bool isViolating(const bool isRegistered = false) const {
+  [[nodiscard]] bool isViolating(const bool isRegistered = false) {
     if (isRegistered) {
       Int sum = 0;
       for (size_t i = 0; i < coeffs.size(); ++i) {
         if (coeffs.at(i) == 0) {
           continue;
         }
-        if (varNodeConst(inputVars.at(i)).isFixed()) {
-          sum += varNodeConst(inputVars.at(i)).lowerBound() * coeffs.at(i);
+        if (varNode(inputVars.at(i)).isFixed()) {
+          sum += varNode(inputVars.at(i)).lowerBound() * coeffs.at(i);
         } else {
           sum += _solver->currentValue(varId(inputVars.at(i))) * coeffs.at(i);
         }
@@ -38,8 +38,8 @@ class IntLinEqNodeTestFixture : public NodeTestBase<IntLinRelNode> {
       if (coeffs.at(i) == 0) {
         continue;
       }
-      EXPECT_TRUE(varNodeConst(inputVars.at(i)).isFixed());
-      sum += varNodeConst(inputVars.at(i)).lowerBound() * coeffs.at(i);
+      EXPECT_TRUE(varNode(inputVars.at(i)).isFixed());
+      sum += varNode(inputVars.at(i)).lowerBound() * coeffs.at(i);
     }
     return sum != bound;
   }
@@ -67,11 +67,11 @@ class IntLinEqNodeTestFixture : public NodeTestBase<IntLinRelNode> {
       retrieveBoolVarNode(reifiedVar);
       markOutputVar(reifiedVar);
       createInvariantNode(*_invariantGraph, std::vector<Int>(coeffs),
-                          varNodeIds(inputVars), RelationType::REL_TYPE_EQ,
-                          bound, varNodeId(reifiedVar));
+                          varNodes(inputVars), RelationType::REL_TYPE_EQ,
+                          bound, varNode(reifiedVar));
     } else {
       createInvariantNode(*_invariantGraph, std::vector<Int>(coeffs),
-                          varNodeIds(inputVars), RelationType::REL_TYPE_EQ,
+                          varNodes(inputVars), RelationType::REL_TYPE_EQ,
                           bound, shouldHold());
     }
   }

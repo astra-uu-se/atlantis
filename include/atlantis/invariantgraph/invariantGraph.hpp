@@ -100,7 +100,7 @@ class InvariantGraph {
     return retrieveBoolVarNode(dom, DomainType::DOM_RANGE);
   }
 
-  virtual VarNode retrieveIntVarNode(const std::string&);
+  virtual VarNode& retrieveIntVarNode(const std::string&);
 
   virtual VarNode& retrieveIntVarNode(Int);
 

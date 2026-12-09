@@ -91,7 +91,7 @@ propagation::VarViewId SolverMapping::solverId(const std::shared_ptr<const VarNo
 }
 
 propagation::VarViewId SolverMapping::solverId(const VarNode& varNode) const {
-  return solverId(varNode.ptrConst());
+  return solverId(varNode.ptr());
 }
 
 propagation::VarViewId SolverMapping::domainViolationId(
@@ -104,7 +104,7 @@ propagation::VarViewId SolverMapping::domainViolationId(
 }
 
 propagation::VarViewId SolverMapping::domainViolationId(const VarNode& varNode) const {
-  return domainViolationId(varNode.ptrConst());
+  return domainViolationId(varNode.ptr());
 }
 
 propagation::VarViewId SolverMapping::totalViolationId() const {
@@ -128,7 +128,7 @@ void SolverMapping::setSolverId(const std::shared_ptr<const VarNode>& varNode,
 }
 
 void SolverMapping::setSolverId(const VarNode& varNode, propagation::VarViewId solverId) {
-  return setSolverId(varNode.ptrConst(), solverId);
+  return setSolverId(varNode.ptr(), solverId);
 }
 
 void SolverMapping::setDomainViolationId(
@@ -144,7 +144,7 @@ void SolverMapping::setDomainViolationId(
 }
 void SolverMapping::setDomainViolationId(const VarNode& varNode,
                                          propagation::VarViewId solverId) {
-  return setDomainViolationId(varNode.ptrConst(), solverId);
+  return setDomainViolationId(varNode.ptr(), solverId);
 }
 
 void SolverMapping::setTotalViolationId(const propagation::VarViewId solverId) {
@@ -195,7 +195,7 @@ SolverMapping::neighborhood(InvariantNode& invNode) {
 }
 
 propagation::VarViewId SolverMapping::violationId(const std::shared_ptr<const InvariantNode>& invNode) const {
-  if (std::dynamic_pointer_cast<const ImplicitConstraintNode>(invNode) == nullptr) {
+  if (std::dynamic_pointer_cast<const ImplicitConstraintNode>(invNode) != nullptr) {
     return propagation::VAR_VIEW_NULL_ID;
   }
   const auto& iter = _violationIds.find(invNode);
@@ -212,12 +212,12 @@ propagation::VarViewId SolverMapping::violationId(
 
 void SolverMapping::setViolationId(const std::shared_ptr<const InvariantNode>& invNode,
                                    const propagation::VarViewId solverId) {
-  assert(std::dynamic_pointer_cast<const ImplicitConstraintNode>(invNode) != nullptr);
+  assert(std::dynamic_pointer_cast<const ImplicitConstraintNode>(invNode) == nullptr);
   const auto& iter = _violationIds.find(invNode);
   if (iter == _violationIds.end()) {
     auto [pair, success] = _violationIds.emplace(invNode, solverId);
     assert(success);
-    pair->second = solverId;
+    assert(pair->second == solverId);
   } else {
     iter->second = solverId;
   }

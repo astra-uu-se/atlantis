@@ -16,10 +16,10 @@ class AllDifferentImplicitNodeTestFixture
 
   void SetUp() override {
     NodeTestBase::SetUp();
-    a = retrieveIntVarNode(2, 7, "a");
-    b = retrieveIntVarNode(2, 7, "b");
-    c = retrieveIntVarNode(2, 7, "c");
-    d = retrieveIntVarNode(2, 7, "d");
+    a = retrieveIntVarNode(2, 7, "a").ptr();
+    b = retrieveIntVarNode(2, 7, "b").ptr();
+    c = retrieveIntVarNode(2, 7, "c").ptr();
+    d = retrieveIntVarNode(2, 7, "d").ptr();
 
     std::vector<std::shared_ptr<VarNode>> vars{a, b, c, d};
 
@@ -51,7 +51,7 @@ TEST_P(AllDifferentImplicitNodeTestFixture, application) {
 
   EXPECT_EQ(_solver->numInvariants(), 0);
 
-  const auto neighborhood = _solverMapping->neighborhood(_invNodeId);
+  const auto neighborhood = _solverMapping->neighborhood(_invNode);
 
   EXPECT_TRUE(
       dynamic_cast<search::neighborhoods::AllDifferentUniformNeighborhood*>(

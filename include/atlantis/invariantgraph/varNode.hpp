@@ -57,9 +57,12 @@ class VarNode : public std::enable_shared_from_this<VarNode> {
                    ConstraintVarId constraintVarId = {NULL_NODE_ID, false},
                    DomainType = DomainType::DOM_DOMAIN);
 
+  VarNode(const VarNode&) = delete;
+  VarNode(const VarNode&&) = delete;
+
   std::shared_ptr<VarNode> ptr();
 
-  [[nodiscard]] std::shared_ptr<const VarNode> ptrConst() const;
+  [[nodiscard]] std::shared_ptr<const VarNode> ptr() const;
 
   ConstraintVarId constraintVarId() const noexcept;
 
@@ -143,6 +146,12 @@ class VarNode : public std::enable_shared_from_this<VarNode> {
   void unmarkOutputTo(const std::shared_ptr<InvariantNode>& definingInvNodeId);
 
   [[nodiscard]] std::optional<Int> constantValue() const noexcept;
+
+  bool operator==(const VarNode&) const noexcept;
+  bool operator!=(const VarNode&) const noexcept;
+  bool operator==(const std::shared_ptr<const VarNode>&) const noexcept;
+  bool operator!=(const std::shared_ptr<const VarNode>&) const noexcept;
+
 
   std::ostream& dotLangIdentifier(std::ostream&,
                                   const std::string& identifier) const;

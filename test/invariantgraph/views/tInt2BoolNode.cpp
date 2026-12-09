@@ -11,11 +11,11 @@ class Int2BoolNodeTestFixture : public NodeTestBase<Int2BoolNode> {
   Var inputVar{"input", std::vector<Int>{}, true};
   Var outputVar{"output", std::vector<Int>{}, false};
 
-  [[nodiscard]] bool computeOutput(const bool isRegistered = false) const {
+  [[nodiscard]] bool computeOutput(const bool isRegistered = false) {
     if (isRegistered) {
       return _solver->currentValue(varId(inputVar)) == 1;
     }
-    return varNodeConst(inputVar).inDomain(Int{1});
+    return varNode(inputVar).inDomain(Int{1});
   }
 
   void SetUp() override {
@@ -32,8 +32,8 @@ class Int2BoolNodeTestFixture : public NodeTestBase<Int2BoolNode> {
     retrieveBoolVarNode(outputVar);
     markOutputVar(outputVar);
 
-    createInvariantNode(*_invariantGraph, varNodeId(inputVar),
-                        varNodeId(outputVar));
+    createInvariantNode(*_invariantGraph, varNode(inputVar),
+                        varNode(outputVar));
   }
 };
 

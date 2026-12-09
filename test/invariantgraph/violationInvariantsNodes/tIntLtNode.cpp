@@ -11,18 +11,18 @@ class IntLtNodeTestFixture : public NodeTestBase<IntRelNode> {
   Var bVar{"b", std::vector<Int>{}, false};
   Var reifiedVar{"reified", std::vector<Int>{}, false};
 
-  [[nodiscard]] bool isViolating(const bool isRegistered = false) const {
+  [[nodiscard]] bool isViolating(const bool isRegistered = false) {
     if (isRegistered) {
-      const Int aVal = varNodeConst(aVar).isFixed()
-                           ? varNodeConst(aVar).lowerBound()
+      const Int aVal = varNode(aVar).isFixed()
+                           ? varNode(aVar).lowerBound()
                            : _solver->currentValue(varId(aVar));
-      const Int bVal = varNodeConst(bVar).isFixed()
-                           ? varNodeConst(bVar).lowerBound()
+      const Int bVal = varNode(bVar).isFixed()
+                           ? varNode(bVar).lowerBound()
                            : _solver->currentValue(varId(bVar));
 
       return aVal >= bVal;
     }
-    return varNodeConst(aVar).lowerBound() >= varNodeConst(bVar).lowerBound();
+    return varNode(aVar).lowerBound() >= varNode(bVar).lowerBound();
   }
 
   void SetUp() override {
@@ -44,12 +44,12 @@ class IntLtNodeTestFixture : public NodeTestBase<IntRelNode> {
       reifiedVar.domain = std::vector<Int>{0, 1};
       retrieveBoolVarNode(reifiedVar);
       markOutputVar(reifiedVar);
-      createInvariantNode(*_invariantGraph, varNodeId(aVar),
-                          RelationType::REL_TYPE_LT, varNodeId(bVar),
-                          varNodeId(reifiedVar));
+      createInvariantNode(*_invariantGraph, varNode(aVar),
+                          RelationType::REL_TYPE_LT, varNode(bVar),
+                          varNode(reifiedVar));
     } else {
-      createInvariantNode(*_invariantGraph, varNodeId(aVar),
-                          RelationType::REL_TYPE_LT, varNodeId(bVar),
+      createInvariantNode(*_invariantGraph, varNode(aVar),
+                          RelationType::REL_TYPE_LT, varNode(bVar),
                           shouldHold());
     }
   }
@@ -85,7 +85,7 @@ TEST_P(IntLtNodeTestFixture, propagation) {
 
   std::vector<propagation::VarViewId> inputVarIds;
   for (const auto& vNode : std::array<std::shared_ptr<VarNode>, 2>{
-           varNodeId(aVar), varNodeId(bVar)}) {
+           varNode(aVar).ptr(), varNode(bVar).ptr()}) {
     if (!vNode->isFixed()) {
       EXPECT_NE(varId(vNode), propagation::NULL_ID);
       inputVarIds.emplace_back(varId(vNode));

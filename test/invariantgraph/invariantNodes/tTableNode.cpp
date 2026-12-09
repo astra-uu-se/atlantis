@@ -38,19 +38,19 @@ class TableNodeTestFixture : public NodeTestBase<TableNode> {
   }
 
   [[nodiscard]] std::vector<Int> computeOutputs(
-      const bool isRegistered = false) const {
+      const bool isRegistered = false) {
     std::vector<Int> outputs;
     outputs.reserve(outputVars.size());
     EXPECT_GE(inputColIndex(), 0);
     EXPECT_LE(inputColIndex(), static_cast<Int>(outputVars.size()));
     if (isRegistered) {
-      EXPECT_TRUE(varNodeConst(inputVar).isFixed() ||
+      EXPECT_TRUE(varNode(inputVar).isFixed() ||
                   varId(inputVar) != propagation::NULL_ID);
     } else {
-      EXPECT_TRUE(varNodeConst(inputVar).isFixed());
+      EXPECT_TRUE(varNode(inputVar).isFixed());
     }
-    const Int inputColVal = varNodeConst(inputVar).isFixed()
-                                ? varNodeConst(inputVar).lowerBound()
+    const Int inputColVal = varNode(inputVar).isFixed()
+                                ? varNode(inputVar).lowerBound()
                                 : _solver->currentValue(varId(inputVar));
     Int row = -1;
     for (Int r = 0; r < static_cast<Int>(table.size()); ++r) {
@@ -135,7 +135,7 @@ class TableNodeTestFixture : public NodeTestBase<TableNode> {
     }
 
     if (!shouldBeMadeImplicit()) {
-      _invariantGraph->root().addSearchVarNode(varNodeId(inputVar));
+      _invariantGraph->root().addSearchVarNode(varNode(inputVar));
     }
     for (const auto& outputVar : outputVars) {
       markOutputVar(outputVar);
@@ -143,11 +143,11 @@ class TableNodeTestFixture : public NodeTestBase<TableNode> {
 
     if (isIntTable()) {
       createInvariantNode(
-          *_invariantGraph, varNodeIds(outputVars), varNodeId(inputVar),
+          *_invariantGraph, varNodes(outputVars), varNode(inputVar),
           std::vector<std::vector<Int>>{table}, inputColIndex());
     } else {
       createInvariantNode(
-          *_invariantGraph, varNodeIds(outputVars), varNodeId(inputVar),
+          *_invariantGraph, varNodes(outputVars), varNode(inputVar),
           std::vector<std::vector<bool>>{boolTable}, inputColIndex());
     }
   }
@@ -157,10 +157,10 @@ TEST_P(TableNodeTestFixture, construction) {
   expectInputTo(invNode());
   expectOutputOf(invNode());
 
-  EXPECT_EQ(invNode().staticInputVarNodes().front(), varNodeId(inputVar));
+  EXPECT_EQ(*invNode().staticInputVarNodes().front(), varNode(inputVar));
   EXPECT_EQ(invNode().outputVarNodes().size(), 3);
   EXPECT_THAT(invNode().outputVarNodes(),
-              ::testing::ContainerEq(varNodeIds(outputVars)));
+              ::testing::ContainerEq(varNodes(outputVars)));
 }
 
 TEST_P(TableNodeTestFixture, updateState) {

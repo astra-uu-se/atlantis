@@ -15,11 +15,11 @@ class IntScalarNodeTestFixture : public NodeTestBase<IntScalarNode> {
   Int factor{2};
   Int offset{5};
 
-  [[nodiscard]] Int computeOutput(const bool isRegistered = false) const {
+  [[nodiscard]] Int computeOutput(const bool isRegistered = false) {
     if (isRegistered) {
       return _solver->currentValue(varId(inputVar)) * factor + offset;
     }
-    return varNodeConst(inputVar).lowerBound() * factor + offset;
+    return varNode(inputVar).lowerBound() * factor + offset;
   }
 
   void SetUp() override {
@@ -33,8 +33,8 @@ class IntScalarNodeTestFixture : public NodeTestBase<IntScalarNode> {
     retrieveIntVarNode(outputVar);
     markOutputVar(outputVar);
 
-    createInvariantNode(*_invariantGraph, varNodeId(inputVar),
-                        varNodeId(outputVar), factor, offset);
+    createInvariantNode(*_invariantGraph, varNode(inputVar),
+                        varNode(outputVar), factor, offset);
   }
 };
 

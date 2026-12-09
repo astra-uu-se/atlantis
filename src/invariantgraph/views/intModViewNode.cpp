@@ -25,7 +25,7 @@ void IntModViewNode::init() {
 
 void IntModViewNode::postConstraint() {
   InvariantNode::postConstraint();
-  const auto den = invariantGraph().retrieveIntVarNode(_denominator);
+  const auto& den = invariantGraph().retrieveIntVarNode(_denominator);
   constraintSolver().int_mod(staticInputVarNode(0).constraintVarId(),
                              den.constraintVarId(),
                              outputVarNode(0).constraintVarId());

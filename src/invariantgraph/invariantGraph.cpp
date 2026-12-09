@@ -158,7 +158,7 @@ VarNode& InvariantGraph::retrieveIntVarNode(const Int value,
   return *varNode;
 }
 
-VarNode InvariantGraph::retrieveIntVarNode(const std::string& identifier) {
+VarNode& InvariantGraph::retrieveIntVarNode(const std::string& identifier) {
   if (!containsVarNode(identifier)) {
     throw std::invalid_argument("No variable with identifier " + identifier);
   }
@@ -476,7 +476,8 @@ void InvariantGraph::replaceVarNode(VarNode& oldNode,
   }
   newNode.domain()->removeAllValuesExcept(*oldNode.constDomain());
   while (!oldNode.definingNodes().empty()) {
-    const auto& invNode = *(oldNode.definingNodes().begin());
+    auto invNode = *(oldNode.definingNodes().begin());
+    assert(oldNode.definingNodes().contains(invNode));
     invNode->replaceDefinedVar(oldNode, newNode);
     assert(!oldNode.definingNodes().contains(invNode));
     assert(newNode.definingNodes().contains(invNode));
@@ -492,7 +493,7 @@ void InvariantGraph::replaceVarNode(VarNode& oldNode,
   assert(oldNode.definingNodes().empty());
 
   while (!oldNode.staticInputTo().empty()) {
-    [[maybe_unused]] const auto& invNode = oldNode.staticInputTo().front();
+    [[maybe_unused]] const auto invNode = oldNode.staticInputTo().front();
     invNode->replaceStaticInputVarNode(oldNode, newNode.ptr());
     assert(
         std::ranges::none_of(oldNode.staticInputTo(),
@@ -516,8 +517,8 @@ void InvariantGraph::replaceVarNode(VarNode& oldNode,
   assert(oldNode.staticInputTo().empty());
 
   while (!oldNode.dynamicInputTo().empty()) {
-    [[maybe_unused]] const auto& invNode = oldNode.dynamicInputTo().front();
-    invNode->replaceStaticInputVarNode(oldNode, newNode.ptr());
+    [[maybe_unused]] const auto invNode = oldNode.dynamicInputTo().front();
+    invNode->replaceDynamicInputVarNode(oldNode, newNode.ptr());
     assert(
         std::ranges::none_of(oldNode.dynamicInputTo(),
                              [&](const std::shared_ptr<InvariantNode>& other) {
@@ -734,78 +735,70 @@ void InvariantGraph::breakSelfCycles() {
 }
 
 void InvariantGraph::breakCycles() {
-  std::unordered_map<VarNode*, size_t> varIndex(_varNodes.size());
-  std::unordered_map<InvariantNode*, size_t> invIndex(_invariantNodes.size());
-  for (size_t i = 0; i < _varNodes.size(); ++i) {
-    varIndex.emplace(_varNodes[i].get(), i);
-  }
-
-  for (size_t i = 0; i < _invariantNodes.size(); ++i) {
-    invIndex.emplace(_invariantNodes[i].get(), _varNodes.size() + i);
-  }
-
+  std::unordered_map<std::shared_ptr<VarNode>, size_t> varIndex(_varNodes.size());
+  std::unordered_map<std::shared_ptr<InvariantNode>, size_t> invIndex(_invariantNodes.size());
   auto graph = Graph(_varNodes.size() + _invariantNodes.size());
+  std::vector<std::pair<size_t, size_t>> staticEdges;
+  std::vector<std::pair<size_t, size_t>> dynamicEdges;
   for (size_t i = 0; i < _varNodes.size(); ++i) {
-    std::vector<size_t> outgoingStatic;
-    outgoingStatic.reserve(_varNodes[i]->staticInputTo().size());
-    std::vector<size_t> outgoingDynamic;
-    outgoingDynamic.reserve(_varNodes[i]->dynamicInputTo().size());
-    for (const auto& inv : _varNodes[i]->staticInputTo()) {
-      const auto iter = invIndex.find(inv.get());
-      if (iter != invIndex.end()) {
-        outgoingStatic.emplace_back(iter->second);
-      }
-    }
-    for (const auto& inv : _varNodes[i]->dynamicInputTo()) {
-      const auto iter = invIndex.find(inv.get());
-      if (iter != invIndex.end()) {
-        outgoingDynamic.emplace_back(iter->second);
-      }
-    }
+    varIndex.emplace(_varNodes[i], i);
     const size_t priority = _varNodes[i]->isFixed()
                                 ? (std::numeric_limits<size_t>::max() - 1)
                                 : _varNodes[i]->domain()->size();
-    graph.addNode(Graph::Node(i, priority, std::move(outgoingStatic),
-                              std::move(outgoingDynamic)));
+    graph.addNode(priority);
   }
+
   for (size_t i = 0; i < _invariantNodes.size(); ++i) {
-    std::vector<size_t> outgoingStatic;
-    outgoingStatic.reserve(_invariantNodes[i]->outputVarNodes().size());
-    for (const auto& var : _invariantNodes[i]->outputVarNodes()) {
-      const auto iter = varIndex.find(var.get());
-      if (iter != varIndex.end()) {
-        outgoingStatic.emplace_back(iter->second);
-      }
-    }
-    graph.addNode(Graph::Node(i, std::numeric_limits<Int>::max(),
-                              std::move(outgoingStatic)));
+    invIndex.emplace(_invariantNodes[i], _varNodes.size() + i);
+    graph.addNode(std::numeric_limits<Int>::max());
   }
+
+  for (const auto& vNode : _varNodes) {
+    assert(varIndex.contains(vNode));
+    for (const auto& inv : vNode->staticInputTo()) {
+      assert(invIndex.contains(inv));
+      staticEdges.emplace_back(varIndex[vNode], invIndex[inv]);
+    }
+    for (const auto& inv : vNode->dynamicInputTo()) {
+      assert(invIndex.contains(inv));
+      dynamicEdges.emplace_back(varIndex[vNode], invIndex[inv]);
+    }
+  }
+  for (const auto& inv : _invariantNodes) {
+    assert(invIndex.contains(inv));
+    for (const auto& vNode : inv->outputVarNodes()) {
+      assert(varIndex.contains(vNode));
+      staticEdges.emplace_back(invIndex[inv], varIndex[vNode]);
+    }
+  }
+
+  graph.addEdges(staticEdges, dynamicEdges);
 
   for (size_t i = 0; i < (_breakDynamicCycles ? 2 : 1); ++i) {
     const auto removedArcs =
         i == 0 ? graph.breakStaticCycles() : graph.breakDynamicCycles();
 
-    for (const auto [origin, destination] : removedArcs) {
+    for (const auto& [origin, destination] : removedArcs) {
       assert(origin != destination);
-      assert(origin < _varNodes.size());
-      assert(destination >= _varNodes.size());
-      const auto& pivotVar = _varNodes[origin];
-      const auto& pivotInv = _invariantNodes[destination - _varNodes.size()];
+      assert((origin < _varNodes.size()) != (destination < _varNodes.size()));
+      // Since vars and invariants are added, _varNodes and _invNodes are modified. Therefore, indices are used.
+      const size_t pivotVarIndex = origin < _varNodes.size() ? origin : destination;
+      const size_t pivotInvIndex = (origin >= _varNodes.size() ? origin : destination) - _varNodes.size();
 
       const auto& newDefinedVar =
           _varNodes.emplace_back(std::make_shared<VarNode>(
-              pivotVar->isIntVar(),
-              std::make_shared<SearchDomain>(pivotVar->lowerBound(),
-                                             pivotVar->upperBound()),
-              pivotVar->constraintVarId(), DomainType::DOM_NONE));
-      pivotInv->replaceStaticInputVarNode(*pivotVar, newDefinedVar);
-      pivotInv->replaceDynamicInputVarNode(*pivotVar, newDefinedVar);
-      if (pivotVar->isIntVar()) {
+              _varNodes[pivotVarIndex]->isIntVar(),
+              std::make_shared<SearchDomain>(_varNodes[pivotVarIndex]->lowerBound(),
+                                             _varNodes[pivotVarIndex]->upperBound()),
+              _varNodes[pivotVarIndex]->constraintVarId(), DomainType::DOM_NONE));
+      _invariantNodes[pivotInvIndex]->replaceStaticInputVarNode(*_varNodes[pivotVarIndex], newDefinedVar);
+      _invariantNodes[pivotInvIndex]->replaceDynamicInputVarNode(*_varNodes[pivotVarIndex], newDefinedVar);
+      if (_varNodes[pivotVarIndex]->isIntVar()) {
         addInvariantNode(std::make_shared<IntAllEqualNode>(
-            *this, *pivotVar, *newDefinedVar, true, true));
+            *this, *_varNodes[pivotVarIndex], *newDefinedVar, true, true));
       } else {
         addInvariantNode(std::make_shared<BoolAllEqualNode>(
-            *this, *pivotVar, *newDefinedVar, true, true));
+            *this, *_varNodes[pivotVarIndex], *newDefinedVar, true, true));
       }
       assert(newDefinedVar->definingNodes().empty());
       root().addSearchVarNode(*newDefinedVar);
@@ -828,8 +821,8 @@ void createVarsUtil(
   onStack.emplace(invNode);
   for (const auto& inputVar : invNode->staticInputVarNodes()) {
     for (const auto& defInv : inputVar->definingNodes()) {
-      assert(!onStack.contains(defInv));
       if (!visitedInvNodes.contains(defInv)) {
+        assert(!onStack.contains(defInv));
         createVarsUtil(graph, defInv, visitedInvNodes, onStack, solver,
                        mapping);
       }
@@ -1130,7 +1123,7 @@ void InvariantGraph::writeDotFile(std::ostream& o) const {
 
   for (const std::string& identifier : varIdentifiers) {
     const auto& vNode = varNodeConst(identifier);
-    visitedVarNodes.emplace(vNode.ptrConst());
+    visitedVarNodes.emplace(vNode.ptr());
     if (!vNode.staticInputTo().empty() || !vNode.dynamicInputTo().empty() ||
         !vNode.definingNodes().empty()) {
       vNode.dotLangIdentifier(o, identifier);

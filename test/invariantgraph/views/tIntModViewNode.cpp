@@ -14,11 +14,11 @@ class IntModViewNodeTestFixture : public NodeTestBase<IntModViewNode> {
 
   Int denominator{5};
 
-  [[nodiscard]] Int computeOutput(const bool isRegistered = false) const {
+  [[nodiscard]] Int computeOutput(const bool isRegistered = false) {
     if (isRegistered) {
       return _solver->currentValue(varId(inputVar)) % std::abs(denominator);
     }
-    return varNodeConst(inputVar).lowerBound() % std::abs(denominator);
+    return varNode(inputVar).lowerBound() % std::abs(denominator);
   }
 
   void SetUp() override {
@@ -31,8 +31,8 @@ class IntModViewNodeTestFixture : public NodeTestBase<IntModViewNode> {
     retrieveIntVarNode(outputVar);
     markOutputVar(outputVar);
 
-    createInvariantNode(*_invariantGraph, varNodeId(inputVar),
-                        varNodeId(outputVar), denominator);
+    createInvariantNode(*_invariantGraph, varNode(inputVar),
+                        varNode(outputVar), denominator);
   }
 };
 

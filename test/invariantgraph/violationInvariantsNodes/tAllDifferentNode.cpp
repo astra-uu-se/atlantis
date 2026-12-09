@@ -17,10 +17,10 @@ class AllDifferentNodeTestFixture : public NodeTestBase<AllDifferentNode> {
   std::vector<Var> inputVars;
   Var reifiedVar{"reified", std::vector<Int>{}, false};
 
-  [[nodiscard]] bool isViolating(const bool isRegistered = false) const {
+  [[nodiscard]] bool isViolating(const bool isRegistered = false) {
     if (isRegistered) {
       for (size_t i = 0; i < inputVars.size(); ++i) {
-        const VarNode& iNode = varNodeConst(inputVars.at(i));
+        const VarNode& iNode = varNode(inputVars.at(i));
         const Int iVal = iNode.isFixed()
                              ? iNode.lowerBound()
                              : _solver->currentValue(varId(inputVars.at(i)));
@@ -28,8 +28,8 @@ class AllDifferentNodeTestFixture : public NodeTestBase<AllDifferentNode> {
           return true;
         }
         for (size_t j = i + 1; j < inputVars.size(); ++j) {
-          const Int jVal = varNodeConst(inputVars.at(j)).isFixed()
-                               ? varNodeConst(inputVars.at(j)).lowerBound()
+          const Int jVal = varNode(inputVars.at(j)).isFixed()
+                               ? varNode(inputVars.at(j)).lowerBound()
                                : _solver->currentValue(varId(inputVars.at(j)));
           if (iVal == jVal) {
             return true;
@@ -40,8 +40,8 @@ class AllDifferentNodeTestFixture : public NodeTestBase<AllDifferentNode> {
     }
     for (size_t i = 0; i < inputVars.size(); ++i) {
       for (size_t j = i + 1; j < inputVars.size(); ++j) {
-        if (varNodeConst(inputVars.at(i)).lowerBound() ==
-            varNodeConst(inputVars.at(j)).lowerBound()) {
+        if (varNode(inputVars.at(i)).lowerBound() ==
+            varNode(inputVars.at(j)).lowerBound()) {
           return true;
         }
       }
@@ -59,17 +59,17 @@ class AllDifferentNodeTestFixture : public NodeTestBase<AllDifferentNode> {
     }
     if (!shouldBeMadeImplicit()) {
       for (const auto& var : inputVars) {
-        _invariantGraph->root().addSearchVarNode(varNodeId(var));
+        _invariantGraph->root().addSearchVarNode(varNode(var));
       }
     }
     if (isReified()) {
       reifiedVar.domain = std::vector<Int>{0, 1};
       retrieveBoolVarNode(reifiedVar);
       markOutputVar(reifiedVar);
-      createInvariantNode(*_invariantGraph, varNodeIds(inputVars),
-                          varNodeId(reifiedVar));
+      createInvariantNode(*_invariantGraph, varNodes(inputVars),
+                          varNode(reifiedVar));
     } else {
-      createInvariantNode(*_invariantGraph, varNodeIds(inputVars),
+      createInvariantNode(*_invariantGraph, varNodes(inputVars),
                           shouldHold());
     }
   }
@@ -81,17 +81,17 @@ TEST_P(AllDifferentNodeTestFixture, construction) {
   expectOutputOf(invNode());
 
   const std::vector<std::shared_ptr<VarNode>> expectedInputs =
-      varNodeIds(inputVars);
+      varNodes(inputVars);
 
   EXPECT_THAT(expectedInputs, ContainerEq(invNode().staticInputVarNodes()));
 
   if (isReified()) {
     EXPECT_TRUE(invNode().isReified());
-    EXPECT_NE(invNode().reifiedViolationNode(), NULL_NODE_ID);
-    EXPECT_EQ(invNode().reifiedViolationNode(), varNodeId(reifiedVar));
+    EXPECT_NE(invNode().reifiedViolationNode(), nullptr);
+    EXPECT_EQ(*invNode().reifiedViolationNode(), varNode(reifiedVar));
   } else {
     EXPECT_FALSE(invNode().isReified());
-    EXPECT_EQ(invNode().reifiedViolationNode(), NULL_NODE_ID);
+    EXPECT_EQ(invNode().reifiedViolationNode(), nullptr);
   }
 }
 
@@ -99,7 +99,7 @@ TEST_P(AllDifferentNodeTestFixture, application) {
   _solver->open();
   _solverMapping = std::make_shared<SolverMapping>();
   addInputVarsToSolver();
-  EXPECT_EQ(_solverMapping->violationId(_invNodeId), propagation::NULL_ID);
+  EXPECT_EQ(_solverMapping->violationId(_invNode), propagation::NULL_ID);
   if (invNode().isReified()) {
     EXPECT_EQ(invNode().outputVarNodes().size(), size_t{1});
     EXPECT_EQ(_solverMapping->solverId(invNode().outputVarNodes().front()),
@@ -112,7 +112,7 @@ TEST_P(AllDifferentNodeTestFixture, application) {
   const propagation::VarViewId violationId =
       invNode().isReified()
           ? _solverMapping->solverId(invNode().outputVarNodes().front())
-          : _solverMapping->violationId(_invNodeId);
+          : _solverMapping->violationId(_invNode);
   EXPECT_NE(violationId, propagation::NULL_ID);
   invNode().registerNode(*_solver, *_solverMapping);
   _solver->close();

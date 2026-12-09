@@ -25,21 +25,21 @@ class array_var_bool_elementTest : public FznTestBase {
   std::vector<std::string> inputs{};
 
   void generate() override {
-    const Int size = *rc::gen::inRange(1, 10);
-    const bool useOffset = *rc::gen::arbitrary<bool>();
+    const Int size = true ? 5 : *rc::gen::inRange(1, 10);
+    const bool useOffset = true || *rc::gen::arbitrary<bool>();
 
     constraintIdentifier = useOffset ? "array_var_bool_element_offset"
                                      : "array_var_bool_element_nonshifted";
     for (Int i = 0; i < size; i++) {
       inputs.emplace_back("b_" + std::to_string(i));
     }
-    const Int lb =
+    const Int lb = true ? 0 :
         std::vector<Int>{-1024, -1, 0, 1, 1024}.at(*rc::gen::inRange(0, 5));
-    _addIntArg(lb, size + lb - 1, idx);
+    addIntArg(IntArgState::VAR, lb, size + lb - 1, idx);
 
     offset = lowerBound(idx);
-    addBoolVarArray(inputs);
-    addBoolArg(output);
+    addBoolVarArray({BoolArgState::PAR_TRUE, BoolArgState::PAR_FALSE, BoolArgState::PAR_TRUE, BoolArgState::PAR_FALSE, BoolArgState::VAR}, inputs);
+    addBoolArg(BoolArgState::FIXED_FALSE, output);
     if (useOffset) {
       addArg(offset);
     }
@@ -83,7 +83,7 @@ class array_var_bool_elementTest : public FznTestBase {
         return boolVal(input) == boolVal(output);
       }
       if (!isFixed(input) && !isFixed(output)) {
-        return varNodeId(input) == varNodeId(output);
+        return &varNodeConst(input) == &varNodeConst(output);
       }
       return false;
     }

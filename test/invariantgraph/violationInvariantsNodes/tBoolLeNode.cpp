@@ -11,19 +11,19 @@ class BoolLeNodeTestFixture : public NodeTestBase<BoolRelNode> {
   Var bVar{"b", std::vector<Int>{}, false};
   Var reifiedVar{"reified", std::vector<Int>{}, false};
 
-  [[nodiscard]] bool isViolating(const bool isRegistered = false) const {
+  [[nodiscard]] bool isViolating(const bool isRegistered = false) {
     if (isRegistered) {
-      const bool aVal = varNodeConst(aVar).isFixed()
-                            ? varNodeConst(aVar).inDomain(bool{true})
+      const bool aVal = varNode(aVar).isFixed()
+                            ? varNode(aVar).inDomain(bool{true})
                             : _solver->currentValue(varId(aVar)) == 0;
-      const bool bVal = varNodeConst(bVar).isFixed()
-                            ? varNodeConst(bVar).inDomain(bool{true})
+      const bool bVal = varNode(bVar).isFixed()
+                            ? varNode(bVar).inDomain(bool{true})
                             : _solver->currentValue(varId(bVar)) == 0;
       // !(a <= b) <=> a > b
       return aVal && !bVal;
     }
-    const bool aVal = varNodeConst(aVar).inDomain(bool{true});
-    const bool bVal = varNodeConst(bVar).inDomain(bool{true});
+    const bool aVal = varNode(aVar).inDomain(bool{true});
+    const bool bVal = varNode(bVar).inDomain(bool{true});
     // !(a <= b) <=> a > b
     return aVal && !bVal;
   }
@@ -66,12 +66,12 @@ class BoolLeNodeTestFixture : public NodeTestBase<BoolRelNode> {
     if (isReified()) {
       retrieveBoolVarNode(reifiedVar);
       markOutputVar(reifiedVar);
-      createInvariantNode(*_invariantGraph, varNodeId(aVar),
-                          RelationType::REL_TYPE_LE, varNodeId(bVar),
-                          varNodeId(reifiedVar));
+      createInvariantNode(*_invariantGraph, varNode(aVar),
+                          RelationType::REL_TYPE_LE, varNode(bVar),
+                          varNode(reifiedVar));
     } else {
-      createInvariantNode(*_invariantGraph, varNodeId(aVar),
-                          RelationType::REL_TYPE_LE, varNodeId(bVar),
+      createInvariantNode(*_invariantGraph, varNode(aVar),
+                          RelationType::REL_TYPE_LE, varNode(bVar),
                           shouldHold());
     }
   }
@@ -144,7 +144,7 @@ TEST_P(BoolLeNodeTestFixture, propagation) {
 
   std::vector<propagation::VarViewId> inputVarIds;
   for (const auto& vNode : std::array<std::shared_ptr<VarNode>, 2>{
-           varNodeId(aVar), varNodeId(bVar)}) {
+           varNode(aVar).ptr(), varNode(bVar).ptr()}) {
     if (!vNode->isFixed()) {
       EXPECT_NE(varId(vNode), propagation::NULL_ID);
       inputVarIds.emplace_back(varId(vNode));

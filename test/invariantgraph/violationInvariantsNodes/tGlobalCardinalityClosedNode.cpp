@@ -17,12 +17,12 @@ class GlobalCardinalityClosedNodeTestFixture
   std::vector<Var> outputVars;
   Var reifiedVar{"reified", std::vector<Int>{}, false};
 
-  [[nodiscard]] bool isViolating(const bool isRegistered = false) const {
+  [[nodiscard]] bool isViolating(const bool isRegistered = false) {
     if (isRegistered) {
       std::vector<Int> counts(cover.size(), 0);
       for (const auto& var : inputVars) {
-        const Int val = varNodeConst(var).isFixed()
-                            ? varNodeConst(var).lowerBound()
+        const Int val = varNode(var).isFixed()
+                            ? varNode(var).lowerBound()
                             : _solver->currentValue(varId(var));
         bool valInCover = false;
         for (size_t i = 0; i < cover.size(); ++i) {
@@ -37,8 +37,8 @@ class GlobalCardinalityClosedNodeTestFixture
         }
       }
       for (size_t i = 0; i < counts.size(); ++i) {
-        const Int outVal = varNodeConst(outputVars.at(i)).isFixed()
-                               ? varNodeConst(outputVars.at(i)).lowerBound()
+        const Int outVal = varNode(outputVars.at(i)).isFixed()
+                               ? varNode(outputVars.at(i)).lowerBound()
                                : _solver->currentValue(varId(outputVars.at(i)));
         if (counts.at(i) != outVal) {
           return true;
@@ -48,7 +48,7 @@ class GlobalCardinalityClosedNodeTestFixture
     }
     std::vector<Int> counts(cover.size(), 0);
     for (const auto& var : inputVars) {
-      const Int val = varNodeConst(var).lowerBound();
+      const Int val = varNode(var).lowerBound();
       bool valInCover = false;
       for (size_t i = 0; i < cover.size(); ++i) {
         if (val == cover.at(i)) {
@@ -99,12 +99,12 @@ class GlobalCardinalityClosedNodeTestFixture
       reifiedVar.domain = std::vector<Int>{0, 1};
       retrieveBoolVarNode(reifiedVar);
       markOutputVar(reifiedVar);
-      createInvariantNode(*_invariantGraph, varNodeIds(inputVars),
-                          std::vector<Int>{cover}, varNodeIds(outputVars),
-                          varNodeId(reifiedVar));
+      createInvariantNode(*_invariantGraph, varNodes(inputVars),
+                          std::vector<Int>{cover}, varNodes(outputVars),
+                          varNode(reifiedVar));
     } else {
-      createInvariantNode(*_invariantGraph, varNodeIds(inputVars),
-                          std::vector<Int>{cover}, varNodeIds(outputVars),
+      createInvariantNode(*_invariantGraph, varNodes(inputVars),
+                          std::vector<Int>{cover}, varNodes(outputVars),
                           shouldHold());
     }
   }
@@ -122,7 +122,7 @@ TEST_P(GlobalCardinalityClosedNodeTestFixture, propagation) {
     EXPECT_EQ(invNode().state(), InvariantNodeState::SUBSUMED);
     const bool expected = isViolating();
     if (isReified()) {
-      EXPECT_TRUE(varNodeConst(reifiedVar).isFixed());
+      EXPECT_TRUE(varNode(reifiedVar).isFixed());
       const bool actual = varNode(reifiedVar).inDomain(false);
       EXPECT_EQ(expected, actual);
     }

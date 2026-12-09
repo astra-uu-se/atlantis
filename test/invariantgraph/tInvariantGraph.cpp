@@ -19,11 +19,11 @@ TEST(InvariantGraphTest, apply_result) {
   InvariantGraph invariantGraph;
   propagation::Solver solver;
 
-  std::shared_ptr<VarNode> a = invariantGraph.retrieveIntVarNode(
+  VarNode& a = invariantGraph.retrieveIntVarNode(
       std::make_shared<SearchDomain>(0, 10), "a");
-  std::shared_ptr<VarNode> b = invariantGraph.retrieveIntVarNode(
+  VarNode& b = invariantGraph.retrieveIntVarNode(
       std::make_shared<SearchDomain>(0, 10), "b");
-  std::shared_ptr<VarNode> output = invariantGraph.retrieveIntVarNode(
+  VarNode& output = invariantGraph.retrieveIntVarNode(
       std::make_shared<SearchDomain>(0, 10), "output");
 
   EXPECT_TRUE(invariantGraph.containsVarNode("a"));
@@ -35,7 +35,7 @@ TEST(InvariantGraphTest, apply_result) {
       std::make_shared<IntPlusNode>(invariantGraph, a, b, output));
 
   invariantGraph.addImplicitConstraintNode(std::make_shared<InvariantGraphRoot>(
-      invariantGraph, std::vector<std::shared_ptr<VarNode>>{a, b}));
+      invariantGraph, std::vector<std::shared_ptr<VarNode>>{a.ptr(), b.ptr()}));
 
   invariantGraph.close();
   const auto solverMapping = invariantGraph.construct(solver);
@@ -49,22 +49,22 @@ TEST(InvariantGraphTest, ApplyGraph) {
   InvariantGraph invariantGraph;
   invariantGraph.open();
 
-  std::shared_ptr<VarNode> a1 =
+  auto& a1 =
       invariantGraph.retrieveIntVarNode(std::make_shared<SearchDomain>(0, 10));
-  std::shared_ptr<VarNode> a2 =
+  auto& a2 =
       invariantGraph.retrieveIntVarNode(std::make_shared<SearchDomain>(0, 10));
-  std::shared_ptr<VarNode> b1 =
+  auto& b1 =
       invariantGraph.retrieveIntVarNode(std::make_shared<SearchDomain>(0, 10));
-  std::shared_ptr<VarNode> b2 =
+  auto& b2 =
       invariantGraph.retrieveIntVarNode(std::make_shared<SearchDomain>(0, 10));
 
-  std::shared_ptr<VarNode> output1 =
+  auto& output1 =
       invariantGraph.retrieveIntVarNode(std::make_shared<SearchDomain>(0, 20));
-  std::shared_ptr<VarNode> output2 =
+  auto& output2 =
       invariantGraph.retrieveIntVarNode(std::make_shared<SearchDomain>(0, 20));
-  std::shared_ptr<VarNode> output3 =
+  auto& output3 =
       invariantGraph.retrieveIntVarNode(std::make_shared<SearchDomain>(0, 40));
-  invariantGraph.varNode(output3).setIsOutputVar(true);
+  output3.setIsOutputVar(true);
 
   invariantGraph.addInvariantNode(
       std::make_shared<IntPlusNode>(invariantGraph, a1, a2, output1));
@@ -104,17 +104,17 @@ TEST(InvariantGraphTest, SplitSimpleGraph) {
   InvariantGraph invariantGraph;
   invariantGraph.open();
 
-  std::shared_ptr<VarNode> a =
+  auto& a =
       invariantGraph.retrieveIntVarNode(std::make_shared<SearchDomain>(0, 10));
-  std::shared_ptr<VarNode> b =
+  auto& b =
       invariantGraph.retrieveIntVarNode(std::make_shared<SearchDomain>(0, 10));
-  std::shared_ptr<VarNode> c =
+  auto& c =
       invariantGraph.retrieveIntVarNode(std::make_shared<SearchDomain>(0, 10));
-  std::shared_ptr<VarNode> d =
+  auto& d =
       invariantGraph.retrieveIntVarNode(std::make_shared<SearchDomain>(0, 10));
-  std::shared_ptr<VarNode> output =
+  auto& output =
       invariantGraph.retrieveIntVarNode(std::make_shared<SearchDomain>(0, 20));
-  invariantGraph.varNode(output).setIsOutputVar(true);
+  output.setIsOutputVar(true);
 
   invariantGraph.addInvariantNode(
       std::make_shared<IntPlusNode>(invariantGraph, a, b, output));
@@ -159,9 +159,9 @@ TEST(InvariantGraphTest, SplitGraph) {
   const size_t numInputs = 5;
   const Int lb = 0;
   const Int ub = 10;
-  std::shared_ptr<VarNode> output = invariantGraph.retrieveIntVarNode(
+  auto& output = invariantGraph.retrieveIntVarNode(
       std::make_shared<SearchDomain>(lb * numInputs, ub * numInputs));
-  invariantGraph.varNode(output).setIsOutputVar(true);
+  output.setIsOutputVar(true);
 
   std::vector<std::vector<std::shared_ptr<VarNode>>> varNodeIdMatrix(
       numInvariants, std::vector<std::shared_ptr<VarNode>>{});
@@ -169,7 +169,7 @@ TEST(InvariantGraphTest, SplitGraph) {
     for (size_t j = 0; j < numInputs; ++j) {
       const std::string identifier(std::to_string(i) + "_" + std::to_string(j));
       varNodeIdMatrix.at(i).emplace_back(invariantGraph.retrieveIntVarNode(
-          std::make_shared<SearchDomain>(lb, ub), std::string(identifier)));
+          std::make_shared<SearchDomain>(lb, ub), std::string(identifier)).ptr());
     }
   }
 
@@ -212,17 +212,17 @@ TEST(InvariantGraphTest, BreakSimpleCycle) {
   InvariantGraph invariantGraph;
   invariantGraph.open();
 
-  std::shared_ptr<VarNode> x1 =
+  auto& x1 =
       invariantGraph.retrieveIntVarNode(std::make_shared<SearchDomain>(0, 10));
-  std::shared_ptr<VarNode> x2 =
+  auto& x2 =
       invariantGraph.retrieveIntVarNode(std::make_shared<SearchDomain>(0, 10));
-  std::shared_ptr<VarNode> output1 = invariantGraph.retrieveIntVarNode(
+  auto& output1 = invariantGraph.retrieveIntVarNode(
       std::make_shared<SearchDomain>(0, 40), DomainType::DOM_NONE);
-  std::shared_ptr<VarNode> output2 = invariantGraph.retrieveIntVarNode(
+  auto& output2 = invariantGraph.retrieveIntVarNode(
       std::make_shared<SearchDomain>(0, 40), DomainType::DOM_NONE);
 
-  invariantGraph.varNode(output1).setIsOutputVar(true);
-  invariantGraph.varNode(output2).setIsOutputVar(true);
+  output1.setIsOutputVar(true);
+  output2.setIsOutputVar(true);
 
   invariantGraph.addInvariantNode(
       std::make_shared<IntPlusNode>(invariantGraph, x1, output2, output1));
@@ -263,28 +263,28 @@ TEST(InvariantGraphTest, BreakElementIndexCycle) {
   InvariantGraph invariantGraph;
   invariantGraph.open();
 
-  std::shared_ptr<VarNode> x11 =
+  auto& x11 =
       invariantGraph.retrieveIntVarNode(std::make_shared<SearchDomain>(0, 1));
-  std::shared_ptr<VarNode> x12 =
+  auto& x12 =
       invariantGraph.retrieveIntVarNode(std::make_shared<SearchDomain>(0, 1));
-  std::shared_ptr<VarNode> x21 =
+  auto& x21 =
       invariantGraph.retrieveIntVarNode(std::make_shared<SearchDomain>(0, 1));
-  std::shared_ptr<VarNode> x22 =
+  auto& x22 =
       invariantGraph.retrieveIntVarNode(std::make_shared<SearchDomain>(0, 1));
-  std::shared_ptr<VarNode> output1 =
+  auto& output1 =
       invariantGraph.retrieveIntVarNode(std::make_shared<SearchDomain>(0, 1));
-  std::shared_ptr<VarNode> output2 =
+  auto& output2 =
       invariantGraph.retrieveIntVarNode(std::make_shared<SearchDomain>(0, 1));
 
-  invariantGraph.varNode(output1).setIsOutputVar(true);
-  invariantGraph.varNode(output2).setIsOutputVar(true);
+  output1.setIsOutputVar(true);
+  output2.setIsOutputVar(true);
 
   invariantGraph.addInvariantNode(std::make_shared<ArrayVarElementNode>(
-      invariantGraph, output2, std::vector<std::shared_ptr<VarNode>>{x11, x12},
+      invariantGraph, output2, std::vector<std::shared_ptr<VarNode>>{x11.ptr(), x12.ptr()},
       output1, 0));
 
   invariantGraph.addInvariantNode(std::make_shared<ArrayVarElementNode>(
-      invariantGraph, output1, std::vector<std::shared_ptr<VarNode>>{x21, x22},
+      invariantGraph, output1, std::vector<std::shared_ptr<VarNode>>{x21.ptr(), x22.ptr()},
       output2, 0));
 
   invariantGraph.close();
@@ -307,14 +307,14 @@ TEST(InvariantGraphTest, FixedBoolDomainMismatchCreatesViolationView) {
   SolverMapping mapping;
   solver.open();
 
-  const std::shared_ptr<VarNode>& fixedTrue =
+  auto& fixedTrue =
       invariantGraph.retrieveBoolVarNode(true, true);
-  fixedTrue->markOutputTo(invariantGraph.root());
+  fixedTrue.markOutputTo(invariantGraph.root());
 
   mapping.setSolverId(fixedTrue, solver.makeIntVar(1, 1, 1));
 
   const propagation::VarViewId violationId =
-      invariantGraph.varNode(fixedTrue).postDomainConstraint(solver, mapping);
+      fixedTrue.postDomainConstraint(solver, mapping);
 
   ASSERT_NE(violationId, propagation::NULL_ID);
   EXPECT_EQ(solver.lowerBound(violationId), 1);
@@ -340,28 +340,28 @@ TEST(InvariantGraphTest, AllowDynamicCycle) {
   InvariantGraph invariantGraph;
   invariantGraph.open();
 
-  std::shared_ptr<VarNode> idx1 =
+  auto& idx1 =
       invariantGraph.retrieveIntVarNode(std::make_shared<SearchDomain>(1, 2));
-  std::shared_ptr<VarNode> x1 =
+  auto& x1 =
       invariantGraph.retrieveIntVarNode(std::make_shared<SearchDomain>(0, 10));
-  std::shared_ptr<VarNode> idx2 =
+  auto& idx2 =
       invariantGraph.retrieveIntVarNode(std::make_shared<SearchDomain>(1, 2));
-  std::shared_ptr<VarNode> x2 =
+  auto& x2 =
       invariantGraph.retrieveIntVarNode(std::make_shared<SearchDomain>(0, 10));
-  std::shared_ptr<VarNode> output1 =
+  auto& output1 =
       invariantGraph.retrieveIntVarNode(std::make_shared<SearchDomain>(0, 10));
-  std::shared_ptr<VarNode> output2 =
+  auto& output2 =
       invariantGraph.retrieveIntVarNode(std::make_shared<SearchDomain>(0, 10));
 
-  invariantGraph.varNode(output1).setIsOutputVar(true);
-  invariantGraph.varNode(output2).setIsOutputVar(true);
+  output1.setIsOutputVar(true);
+  output2.setIsOutputVar(true);
 
   invariantGraph.addInvariantNode(std::make_shared<ArrayVarElementNode>(
-      invariantGraph, idx1, std::vector<std::shared_ptr<VarNode>>{x1, output2},
+      invariantGraph, idx1, std::vector<std::shared_ptr<VarNode>>{x1.ptr(), output2.ptr()},
       output1, 1));
 
   invariantGraph.addInvariantNode(std::make_shared<ArrayVarElementNode>(
-      invariantGraph, idx2, std::vector<std::shared_ptr<VarNode>>{output1, x2},
+      invariantGraph, idx2, std::vector<std::shared_ptr<VarNode>>{output1.ptr(), x2.ptr()},
       output2, 1));
 
   invariantGraph.close();

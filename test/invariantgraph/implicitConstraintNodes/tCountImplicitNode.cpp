@@ -6,6 +6,7 @@
 namespace atlantis::testing {
 
 using namespace atlantis::invariantgraph;
+using ::testing::ContainerEq;
 
 class CountNodeTestFixture : public NodeTestBase<CountImplicitNode> {
  protected:
@@ -25,13 +26,13 @@ class CountNodeTestFixture : public NodeTestBase<CountImplicitNode> {
       }
     }
 
-    createImplicitConstraintNode(*_invariantGraph, varNodeIds(inputVars),
+    createImplicitConstraintNode(*_invariantGraph, varNodes(inputVars),
                                  needle, amount);
   }
 };
 
 TEST_P(CountNodeTestFixture, construction) {
-  EXPECT_EQ(invNode().outputVarNodes(), varNodeIds(inputVars));
+  EXPECT_THAT(invNode().outputVarNodes(), ::testing::ContainerEq(varNodes(inputVars)));
 }
 
 TEST_P(CountNodeTestFixture, application) {
@@ -52,7 +53,7 @@ TEST_P(CountNodeTestFixture, application) {
 
   EXPECT_EQ(_solver->numInvariants(), 0);
 
-  const auto neighborhood = _solverMapping->neighborhood(_invNodeId);
+  const auto neighborhood = _solverMapping->neighborhood(_invNode);
 
   EXPECT_TRUE(dynamic_cast<search::neighborhoods::CountNeighborhood*>(
       neighborhood.get()));

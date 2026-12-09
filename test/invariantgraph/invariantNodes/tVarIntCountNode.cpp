@@ -13,20 +13,20 @@ class VarIntCountNodeTestFixture : public NodeTestBase<CountNode> {
   Var needleVar{"needle", std::vector<Int>{}, true};
   Var outputVar{"output", std::vector<Int>{}, true};
 
-  [[nodiscard]] Int computeOutput(const bool isRegistered = false) const {
+  [[nodiscard]] Int computeOutput(const bool isRegistered = false) {
     if (isRegistered) {
-      const Int needleVal = varNodeConst(needleVar).isFixed()
-                                ? varNodeConst(needleVar).lowerBound()
+      const Int needleVal = varNode(needleVar).isFixed()
+                                ? varNode(needleVar).lowerBound()
                                 : _solver->currentValue(varId(needleVar));
       Int occurrences = 0;
       for (const auto& var : inputVars) {
-        const VarNode& inputVarNode = varNodeConst(var);
+        const VarNode& inputVarNode = varNode(var);
         if (!inputVarNode.inDomain(needleVal)) {
           continue;
         }
         if (inputVarNode.isFixed() || varId(var) == propagation::NULL_ID) {
           EXPECT_TRUE(inputVarNode.isFixed());
-          EXPECT_TRUE(varNodeConst(var).inDomain(needleVal));
+          EXPECT_TRUE(varNode(var).inDomain(needleVal));
           ++occurrences;
         } else {
           occurrences += _solver->currentValue(varId(var)) == needleVal ? 1 : 0;
@@ -34,14 +34,14 @@ class VarIntCountNodeTestFixture : public NodeTestBase<CountNode> {
       }
       return occurrences;
     }
-    const Int needleVal = varNodeConst(needleVar).lowerBound();
+    const Int needleVal = varNode(needleVar).lowerBound();
     Int occurrences = 0;
     for (const auto& var : inputVars) {
-      EXPECT_TRUE(varNodeConst(var).isFixed() ||
-                  !varNodeConst(var).inDomain(needleVal));
+      EXPECT_TRUE(varNode(var).isFixed() ||
+                  !varNode(var).inDomain(needleVal));
 
       occurrences +=
-          varNodeConst(var).isFixed() && varNodeConst(var).inDomain(needleVal)
+          varNode(var).isFixed() && varNode(var).inDomain(needleVal)
               ? 1
               : 0;
     }
@@ -70,8 +70,8 @@ class VarIntCountNodeTestFixture : public NodeTestBase<CountNode> {
 
     markOutputVar(outputVar);
 
-    createInvariantNode(*_invariantGraph, varNodeId(outputVar),
-                        varNodeIds(inputVars), varNodeId(needleVar));
+    createInvariantNode(*_invariantGraph, varNode(outputVar),
+                        varNodes(inputVars), varNode(needleVar));
   }
 };
 
@@ -79,12 +79,12 @@ TEST_P(VarIntCountNodeTestFixture, construction) {
   expectInputTo(invNode());
   expectOutputOf(invNode());
 
-  std::vector<std::shared_ptr<VarNode>> expectedInputs{varNodeIds(inputVars)};
-  expectedInputs.emplace_back(varNodeId(needleVar));
+  std::vector<std::shared_ptr<VarNode>> expectedInputs{varNodes(inputVars)};
+  expectedInputs.emplace_back(varNode(needleVar).ptr());
   EXPECT_THAT(expectedInputs, ContainerEq(invNode().staticInputVarNodes()));
 
   const std::vector<std::shared_ptr<VarNode>> expectedOutputs{
-      varNodeId(outputVar)};
+      varNode(outputVar).ptr()};
 
   EXPECT_EQ(invNode().outputVarNodes(), expectedOutputs);
   EXPECT_THAT(expectedOutputs, ContainerEq(invNode().outputVarNodes()));

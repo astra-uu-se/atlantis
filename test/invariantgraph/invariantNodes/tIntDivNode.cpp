@@ -11,13 +11,13 @@ class IntDivNodeTestFixture : public NodeTestBase<IntDivNode> {
   Var denominatorVar{"denominator", std::vector<Int>{}, true};
   Var outputVar{"output", std::vector<Int>{}, true};
 
-  [[nodiscard]] Int denominatorVal(const bool isRegistered = false) const {
+  [[nodiscard]] Int denominatorVal(const bool isRegistered = false) {
     if (isRegistered) {
-      return varNodeConst(denominatorVar).isFixed()
-                 ? varNodeConst(denominatorVar).lowerBound()
+      return varNode(denominatorVar).isFixed()
+                 ? varNode(denominatorVar).lowerBound()
                  : _solver->currentValue(varId(denominatorVar));
     }
-    return varNodeConst(denominatorVar).lowerBound();
+    return varNode(denominatorVar).lowerBound();
   }
 
   Int computeOutput(const bool isRegistered = false) {
@@ -47,8 +47,8 @@ class IntDivNodeTestFixture : public NodeTestBase<IntDivNode> {
     retrieveIntVarNode(outputVar);
     markOutputVar(outputVar);
 
-    createInvariantNode(*_invariantGraph, varNodeId(numeratorVar),
-                        varNodeId(denominatorVar), varNodeId(outputVar));
+    createInvariantNode(*_invariantGraph, varNode(numeratorVar),
+                        varNode(denominatorVar), varNode(outputVar));
   }
 };
 
@@ -74,17 +74,16 @@ TEST_P(IntDivNodeTestFixture, propagation) {
       std::make_shared<SolverMapping>(_invariantGraph->construct(*_solver));
 
   if (shouldBeReplaced()) {
-    EXPECT_EQ(varNode(outputVar).varNodeId(),
-              varNode(numeratorVar).varNodeId());
+    EXPECT_EQ(varNode(outputVar), varNode(numeratorVar));
     return;
   }
 
   std::vector<propagation::VarViewId> inputVarIds;
-  for (const auto varId : std::array<propagation::VarId, 2>{
-           varId(numeratorVar), varId(denominatorVar)}) {
-    if (!varNode(varId).isFixed()) {
-      EXPECT_NE(varId, propagation::NULL_ID);
-      inputVarIds.emplace_back(varId);
+  for (const auto& vNode : std::array<std::shared_ptr<VarNode>, 2>{
+           varNode(numeratorVar).ptr(), varNode(denominatorVar).ptr()}) {
+    if (!vNode->isFixed()) {
+      EXPECT_NE(vNode, nullptr);
+      inputVarIds.emplace_back(varId(vNode));
     }
   }
 

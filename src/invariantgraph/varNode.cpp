@@ -36,7 +36,7 @@ VarNode::VarNode(const std::string& identifier,
 std::shared_ptr<VarNode> VarNode::ptr() {
   return shared_from_this();
 }
-std::shared_ptr<const VarNode> VarNode::ptrConst() const {
+std::shared_ptr<const VarNode> VarNode::ptr() const {
   return shared_from_this();
 }
 
@@ -119,8 +119,8 @@ void VarNode::setIsOutputVar(const bool isOutputVar) {
 
 propagation::VarViewId VarNode::postDomainConstraint(
     propagation::SolverBase& solver, SolverMapping& mapping) const {
-  if (mapping.domainViolationId(ptrConst()) != propagation::NULL_ID) {
-    return mapping.domainViolationId(ptrConst());
+  if (mapping.domainViolationId(ptr()) != propagation::NULL_ID) {
+    return mapping.domainViolationId(ptr());
   }
   if (_domainType == DomainType::DOM_NONE ||
       ((staticInputTo().empty() || dynamicInputTo().empty()) &&
@@ -131,12 +131,12 @@ propagation::VarViewId VarNode::postDomainConstraint(
     throw std::runtime_error("Domain type is fixed but domain is not fixed");
   }
 
-  if (mapping.solverId(ptrConst()) == propagation::NULL_ID) {
+  if (mapping.solverId(ptr()) == propagation::NULL_ID) {
     throw std::runtime_error("VarNode has no varId");
   }
 
-  const Int solverLb = solver.lowerBound(mapping.solverId(ptrConst()));
-  const Int solverUb = solver.upperBound(mapping.solverId(ptrConst()));
+  const Int solverLb = solver.lowerBound(mapping.solverId(ptr()));
+  const Int solverUb = solver.upperBound(mapping.solverId(ptr()));
 
   if (!isIntVar()) {
     const bool holdsTrue = solverLb <= 0 && 0 <= solverUb;
@@ -150,68 +150,68 @@ propagation::VarViewId VarNode::postDomainConstraint(
     }
     if (inDomain(bool{true})) {
       mapping.setDomainViolationId(
-          ptrConst(), solver.makeIntView<propagation::EqualConst>(
-                           solver, mapping.solverId(ptrConst()), 0));
+          ptr(), solver.makeIntView<propagation::EqualConst>(
+                           solver, mapping.solverId(ptr()), 0));
     } else {
       mapping.setDomainViolationId(
-          ptrConst(), solver.makeIntView<propagation::NotEqualConst>(
-                           solver, mapping.solverId(ptrConst()), 0));
+          ptr(), solver.makeIntView<propagation::NotEqualConst>(
+                           solver, mapping.solverId(ptr()), 0));
     }
-    return mapping.domainViolationId(ptrConst());
+    return mapping.domainViolationId(ptr());
   }
 
   if (_domainType == DomainType::DOM_FIXED || _domain->isFixed()) {
     if (solverLb == lowerBound() && solverUb == lowerBound()) {
-      return mapping.domainViolationId(ptrConst());
+      return mapping.domainViolationId(ptr());
     }
     mapping.setDomainViolationId(
-        ptrConst(), solver.makeIntView<propagation::EqualConst>(
-                         solver, mapping.solverId(ptrConst()), lowerBound()));
-    return mapping.domainViolationId(ptrConst());
+        ptr(), solver.makeIntView<propagation::EqualConst>(
+                         solver, mapping.solverId(ptr()), lowerBound()));
+    return mapping.domainViolationId(ptr());
   }
 
   if (_domainType == DomainType::DOM_LOWER_BOUND) {
     if (solverLb >= lowerBound()) {
-      return mapping.domainViolationId(ptrConst());
+      return mapping.domainViolationId(ptr());
     }
     mapping.setDomainViolationId(
-        ptrConst(), solver.makeIntView<propagation::GreaterEqualConst>(
-                         solver, mapping.solverId(ptrConst()), lowerBound()));
-    return mapping.domainViolationId(ptrConst());
+        ptr(), solver.makeIntView<propagation::GreaterEqualConst>(
+                         solver, mapping.solverId(ptr()), lowerBound()));
+    return mapping.domainViolationId(ptr());
   }
 
   if (_domainType == DomainType::DOM_UPPER_BOUND) {
     if (solverUb <= upperBound()) {
-      return mapping.domainViolationId(ptrConst());
+      return mapping.domainViolationId(ptr());
     }
     mapping.setDomainViolationId(
-        ptrConst(), solver.makeIntView<propagation::LessEqualConst>(
-                         solver, mapping.solverId(ptrConst()), upperBound()));
-    return mapping.domainViolationId(ptrConst());
+        ptr(), solver.makeIntView<propagation::LessEqualConst>(
+                         solver, mapping.solverId(ptr()), upperBound()));
+    return mapping.domainViolationId(ptr());
   }
 
   if (_domainType == DomainType::DOM_RANGE) {
     if (lowerBound() <= solverLb && solverUb <= upperBound()) {
-      return mapping.domainViolationId(ptrConst());
+      return mapping.domainViolationId(ptr());
     }
     mapping.setDomainViolationId(
-        ptrConst(),
+        ptr(),
         solver.makeIntView<propagation::InIntervalConst>(
-            solver, mapping.solverId(ptrConst()), lowerBound(), upperBound()));
-    return mapping.domainViolationId(ptrConst());
+            solver, mapping.solverId(ptr()), lowerBound(), upperBound()));
+    return mapping.domainViolationId(ptr());
   }
   assert(_domainType == DomainType::DOM_DOMAIN);
 
   if (_domain->contains(solverLb, solverUb)) {
-    return mapping.domainViolationId(ptrConst());
+    return mapping.domainViolationId(ptr());
   }
 
   if (_domain->isInterval()) {
     mapping.setDomainViolationId(
-        ptrConst(),
+        ptr(),
         solver.makeIntView<propagation::InIntervalConst>(
-            solver, mapping.solverId(ptrConst()), lowerBound(), upperBound()));
-    return mapping.domainViolationId(ptrConst());
+            solver, mapping.solverId(ptr()), lowerBound(), upperBound()));
+    return mapping.domainViolationId(ptr());
   }
 
   std::vector<DomainEntry> domain =
@@ -224,16 +224,16 @@ propagation::VarViewId VarNode::postDomainConstraint(
   // domain.size() - 1 = number of "holes" in the domain:
   if (domain.size() > 2 && interval < 1000) {
     mapping.setDomainViolationId(
-        ptrConst(),
+        ptr(),
         solver.makeIntView<propagation::InSparseDomain>(
-            solver, mapping.solverId(ptrConst()), std::move(domain)));
+            solver, mapping.solverId(ptr()), std::move(domain)));
   } else {
     mapping.setDomainViolationId(
-        ptrConst(),
+        ptr(),
         solver.makeIntView<propagation::InDomain>(
-            solver, mapping.solverId(ptrConst()), std::move(domain)));
+            solver, mapping.solverId(ptr()), std::move(domain)));
   }
-  return mapping.domainViolationId(ptrConst());
+  return mapping.domainViolationId(ptr());
 }
 
 Int VarNode::lowerBound() const { return _domain->lowerBound(); }
@@ -443,6 +443,18 @@ void VarNode::markOutputTo(InvariantNode& definingInvariant) {
 std::optional<Int> VarNode::constantValue() const noexcept {
   auto [lb, ub] = _domain->bounds();
   return lb == ub ? std::optional<Int>{lb} : std::optional<Int>{};
+}
+bool VarNode::operator==(const VarNode& other) const noexcept {
+  return ptr().get() == &other;
+}
+bool VarNode::operator!=(const VarNode& other) const noexcept {
+  return ptr().get() != &other;
+}
+bool VarNode::operator==(const std::shared_ptr<const VarNode>& other) const noexcept {
+  return ptr().get() == other.get();
+}
+bool VarNode::operator!=(const std::shared_ptr<const VarNode>& other) const noexcept {
+  return ptr().get() != other.get();
 }
 
 std::ostream& VarNode::dotLangIdentifier(std::ostream& o,

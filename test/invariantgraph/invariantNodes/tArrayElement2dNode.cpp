@@ -81,19 +81,19 @@ class ArrayElement2dNodeTestFixture : public NodeTestBase<ArrayElement2dNode> {
       outputVar.domain = std::pair<Int, Int>{lb - 1, ub + 1};
       retrieveIntVarNode(outputVar);
       markOutputVar(outputVar);
-      createInvariantNode(*_invariantGraph, varNodeId(rowIdxVar),
-                          varNodeId(colIdxVar),
+      createInvariantNode(*_invariantGraph, varNode(rowIdxVar),
+                          varNode(colIdxVar),
                           std::vector<std::vector<Int>>{intMatrix},
-                          varNodeId(outputVar), rowOffset, colOffset);
+                          varNode(outputVar), rowOffset, colOffset);
     } else {
       // bool version of element
       outputVar.domain = std::vector<Int>{0, 1};
       retrieveBoolVarNode(outputVar);
       markOutputVar(outputVar);
-      createInvariantNode(*_invariantGraph, varNodeId(rowIdxVar),
-                          varNodeId(colIdxVar),
+      createInvariantNode(*_invariantGraph, varNode(rowIdxVar),
+                          varNode(colIdxVar),
                           std::vector<std::vector<bool>>(boolMatrix),
-                          varNodeId(outputVar), rowOffset, colOffset);
+                          varNode(outputVar), rowOffset, colOffset);
     }
   }
 };
@@ -136,7 +136,7 @@ TEST_P(ArrayElement2dNodeTestFixture, propagation) {
   _solverMapping =
       std::make_shared<SolverMapping>(_invariantGraph->construct(*_solver));
 
-  const VarNode outputNode = varNode(outputVar);
+  const VarNode& outputNode = varNode(outputVar);
 
   if (outputNode.isFixed()) {
     const Int expected = outputNode.lowerBound();

@@ -85,6 +85,9 @@ class InvariantNode : public std::enable_shared_from_this<InvariantNode> {
                                            SolverMapping&) const;
 
  public:
+  InvariantNode(const InvariantNode&) = delete;
+  InvariantNode(InvariantNode&&) = delete;
+
   std::shared_ptr<InvariantNode> ptr();
 
   [[nodiscard]] std::shared_ptr<const InvariantNode> ptr() const;

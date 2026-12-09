@@ -25,8 +25,8 @@ class IntLinNeNodeTestFixture : public NodeTestBase<IntLinRelNode> {
         if (coeffs.at(i) == 0) {
           continue;
         }
-        if (varNodeConst(inputVars.at(i)).isFixed()) {
-          sum += varNodeConst(inputVars.at(i)).lowerBound() * coeffs.at(i);
+        if (varNode(inputVars.at(i)).isFixed()) {
+          sum += varNode(inputVars.at(i)).lowerBound() * coeffs.at(i);
         } else {
           sum += _solver->currentValue(varId(inputVars.at(i))) * coeffs.at(i);
         }
@@ -38,8 +38,8 @@ class IntLinNeNodeTestFixture : public NodeTestBase<IntLinRelNode> {
       if (coeffs.at(i) == 0) {
         continue;
       }
-      EXPECT_TRUE(varNodeConst(inputVars.at(i)).isFixed());
-      sum += varNodeConst(inputVars.at(i)).lowerBound() * coeffs.at(i);
+      EXPECT_TRUE(varNode(inputVars.at(i)).isFixed());
+      sum += varNode(inputVars.at(i)).lowerBound() * coeffs.at(i);
     }
     return sum == bound;
   }
@@ -68,11 +68,11 @@ class IntLinNeNodeTestFixture : public NodeTestBase<IntLinRelNode> {
       retrieveBoolVarNode(reifiedVar);
       markOutputVar(reifiedVar);
       createInvariantNode(*_invariantGraph, std::vector<Int>(coeffs),
-                          varNodeIds(inputVars), RelationType::REL_TYPE_NE,
-                          bound, varNodeId(reifiedVar));
+                          varNodes(inputVars), RelationType::REL_TYPE_NE,
+                          bound, varNode(reifiedVar));
     } else {
       createInvariantNode(*_invariantGraph, std::vector<Int>(coeffs),
-                          varNodeIds(inputVars), RelationType::REL_TYPE_NE,
+                          varNodes(inputVars), RelationType::REL_TYPE_NE,
                           bound, shouldHold());
     }
   }

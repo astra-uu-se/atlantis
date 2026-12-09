@@ -102,7 +102,7 @@ bool IntDivNode::replace() {
     }
     if (numerator().lowerBound() >= 0) {
       assert(dNode.lowerBound() < 0);
-      auto dAbs =
+      auto& dAbs =
           invariantGraph().retrieveIntVarNode(std::make_shared<SearchDomain>(
               1, std::max(dNode.upperBound(), -dNode.lowerBound())));
       invariantGraph().addInvariantNode(
@@ -113,7 +113,7 @@ bool IntDivNode::replace() {
     }
     if (dNode.lowerBound() >= 0) {
       assert(numerator().lowerBound() < 0);
-      auto nAbs =
+      auto& nAbs =
           invariantGraph().retrieveIntVarNode(std::make_shared<SearchDomain>(
               0, std::max(numerator().upperBound(), -numerator().lowerBound())));
       invariantGraph().addInvariantNode(
@@ -124,10 +124,10 @@ bool IntDivNode::replace() {
     }
     assert(numerator().lowerBound() < 0);
     assert(dNode.lowerBound() < 0);
-    auto nAbs =
+    auto& nAbs =
         invariantGraph().retrieveIntVarNode(std::make_shared<SearchDomain>(
             0, std::max(numerator().upperBound(), -numerator().lowerBound())));
-    auto dAbs =
+    auto& dAbs =
         invariantGraph().retrieveIntVarNode(std::make_shared<SearchDomain>(
             1, std::max(dNode.upperBound(), -dNode.lowerBound())));
     invariantGraph().addInvariantNode(

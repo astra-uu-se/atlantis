@@ -29,12 +29,10 @@ SortedUniqueVector duplicateVarNodeIndices(
     const std::vector<std::shared_ptr<VarNode>>&);
 
 std::vector<std::shared_ptr<VarNode>> pruneAllDifferentFree(
-    InvariantGraph&,
-    const std::vector<std::shared_ptr<VarNode>>& staticInputVarNodes);
+    const std::vector<std::shared_ptr<VarNode>>& inputVarNodeIds);
 
 std::vector<std::shared_ptr<VarNode>> pruneAllDifferentFixed(
-    InvariantGraph&,
-    const std::vector<std::shared_ptr<VarNode>>& staticInputVarNodes);
+    const std::vector<std::shared_ptr<VarNode>>& inputVarNodeIds);
 
 std::vector<Int> toIntVector(const std::vector<bool>& argument);
 

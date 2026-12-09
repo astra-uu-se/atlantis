@@ -75,7 +75,7 @@ class NodeTestBase : public ::testing::TestWithParam<ParamData> {
   std::shared_ptr<propagation::Solver> _solver{nullptr};
   std::shared_ptr<SolverMapping> _solverMapping{nullptr};
   std::shared_ptr<InvariantGraph> _invariantGraph{nullptr};
-  std::shared_ptr<InvariantNode> _invNodeId{nullptr};
+  std::shared_ptr<InvariantNode> _invNode{nullptr};
 
   [[nodiscard]] bool shouldBeSubsumed() const {
     return _paramData.action == InvariantNodeAction::SUBSUME;
@@ -106,87 +106,83 @@ class NodeTestBase : public ::testing::TestWithParam<ParamData> {
 
   template <typename... Args>
   void createInvariantNode(Args&&... args) {
-    EXPECT_EQ(_invNodeId, NULL_NODE_ID);
-    _invNodeId = _invariantGraph->addInvariantNode(
+    EXPECT_EQ(_invNode, nullptr);
+    _invNode = _invariantGraph->addInvariantNode(
         std::make_shared<InvNode>(std::forward<Args>(args)...));
   }
 
   template <typename... Args>
   void createImplicitConstraintNode(Args&&... args) {
-    EXPECT_EQ(_invNodeId, NULL_NODE_ID);
-    _invNodeId = _invariantGraph->addImplicitConstraintNode(
+    _invNode = _invariantGraph->addImplicitConstraintNode(
         std::make_shared<InvNode>(std::forward<Args>(args)...));
   }
 
   InvNode& invNode() {
-    EXPECT_NE(_invNodeId, NULL_NODE_ID);
-    if (_invNodeId.isInvariant()) {
-      return dynamic_cast<InvNode&>(_invariantGraph->invariantNode(_invNodeId));
-    }
-    return dynamic_cast<InvNode&>(
-        _invariantGraph->implicitConstraintNode(_invNodeId));
+    EXPECT_NE(_invNode, nullptr);
+    return *std::dynamic_pointer_cast<InvNode>(_invNode);
   }
 
-  [[nodiscard]] std::vector<std::shared_ptr<VarNode>> varNodeIds(
-      const std::vector<std::string>& vars) const {
-    std::vector<std::shared_ptr<VarNode>> ids(vars.size());
-    for (size_t i = 0; i < vars.size(); ++i) {
-      ids[i] = varNodeId(vars[i]);
+  [[nodiscard]] std::vector<std::shared_ptr<VarNode>> varNodes(
+      const std::vector<std::string>& vars) {
+    std::vector<std::shared_ptr<VarNode>> nodes;
+    nodes.reserve(vars.size());
+    for (const auto & var : vars) {
+      nodes.emplace_back(varNode(var).ptr());
     }
-    return ids;
+    return nodes;
   }
 
-  [[nodiscard]] std::vector<std::vector<std::shared_ptr<VarNode>>> varNodeIds(
-      const std::vector<std::vector<std::string>>& vars) const {
+  [[nodiscard]] std::vector<std::vector<std::shared_ptr<VarNode>>> varNodes(
+      const std::vector<std::vector<std::string>>& vars) {
     std::vector<std::vector<std::shared_ptr<VarNode>>> ids(vars.size());
     for (size_t i = 0; i < vars.size(); ++i) {
-      ids.at(i).resize(vars.at(i).size());
+      ids.at(i).resize(vars.at(i).size(), nullptr);
       for (size_t j = 0; j < vars.at(i).size(); ++j) {
-        ids.at(i).at(j) = varNodeId(vars.at(i).at(j));
+        ids.at(i).at(j) = varNode(vars.at(i).at(j));
       }
     }
     return ids;
   }
 
-  [[nodiscard]] std::vector<std::shared_ptr<VarNode>> varNodeIds(
-      const std::vector<Var>& vars) const {
-    std::vector<std::shared_ptr<VarNode>> ids(vars.size());
-    for (size_t i = 0; i < vars.size(); ++i) {
-      ids[i] = varNodeId(vars.at(i));
+  [[nodiscard]] std::vector<std::shared_ptr<VarNode>> varNodes(
+      const std::vector<Var>& vars) {
+    std::vector<std::shared_ptr<VarNode>> nodes;
+    nodes.reserve(vars.size());
+    for (const auto & var : vars) {
+      nodes.emplace_back(varNode(var).ptr());
     }
-    return ids;
+    return nodes;
   }
 
-  [[nodiscard]] std::vector<std::vector<std::shared_ptr<VarNode>>> varNodeIds(
-      const std::vector<std::vector<Var>>& vars) const {
-    std::vector<std::vector<std::shared_ptr<VarNode>>> ids(vars.size());
+  [[nodiscard]] std::vector<std::vector<std::shared_ptr<VarNode>>> varNodes(
+      const std::vector<std::vector<Var>>& vars) {
+    std::vector<std::vector<std::shared_ptr<VarNode>>> nodeMatrix(vars.size());
     for (size_t i = 0; i < vars.size(); ++i) {
-      ids.at(i).resize(vars.at(i).size());
-      for (size_t j = 0; j < vars.at(i).size(); ++j) {
-        ids.at(i).at(j) = varNodeId(vars.at(i).at(j));
+      nodeMatrix.at(i).reserve(vars.at(i).size());
+      for (const auto& var : vars.at(i)) {
+        nodeMatrix.at(i).emplace_back(varNode(var).ptr());
       }
     }
-    return ids;
+    return nodeMatrix;
   }
 
-  std::shared_ptr<VarNode> retrieveIntVarNode(Int lb, Int ub,
-                                              const std::string& identifier) {
+  VarNode& retrieveIntVarNode(Int lb, Int ub, const std::string& identifier) {
     return _invariantGraph->retrieveIntVarNode(
         std::make_shared<SearchDomain>(lb, ub), identifier);
   }
 
-  std::shared_ptr<VarNode> retrieveIntVarNode(std::vector<Int>&& vals,
-                                              const std::string& identifier) {
+  VarNode& retrieveIntVarNode(std::vector<Int>&& vals,
+                              const std::string& identifier) {
     assert(!vals.empty());
     return _invariantGraph->retrieveIntVarNode(
         std::make_shared<SearchDomain>(std::move(vals)), identifier);
   }
 
-  std::shared_ptr<VarNode> retrieveIntVarNode(const Int val) {
+  VarNode& retrieveIntVarNode(const Int val) {
     return _invariantGraph->retrieveIntVarNode(val);
   }
 
-  std::shared_ptr<VarNode> retrieveIntVarNode(const Var& var) {
+  VarNode& retrieveIntVarNode(const Var& var) {
     if (std::holds_alternative<std::vector<Int>>(var.domain)) {
       return retrieveIntVarNode(
           std::vector<Int>{std::get<std::vector<Int>>(var.domain)},
@@ -197,16 +193,15 @@ class NodeTestBase : public ::testing::TestWithParam<ParamData> {
                               var.identifier);
   }
 
-  std::shared_ptr<VarNode> retrieveBoolVarNode(const std::string& identifier) {
+  VarNode& retrieveBoolVarNode(const std::string& identifier) {
     return _invariantGraph->retrieveBoolVarNode(identifier);
   }
 
-  std::shared_ptr<VarNode> retrieveBoolVarNode(const bool val,
-                                               const std::string& identifier) {
+  VarNode& retrieveBoolVarNode(const bool val, const std::string& identifier) {
     return _invariantGraph->retrieveBoolVarNode(val, identifier);
   }
 
-  std::shared_ptr<VarNode> retrieveBoolVarNode(const Var& var) {
+  VarNode& retrieveBoolVarNode(const Var& var) {
     EXPECT_FALSE(var.empty());
     EXPECT_LE(var.size(), 2);
     if (var.size() == 1) {
@@ -219,7 +214,7 @@ class NodeTestBase : public ::testing::TestWithParam<ParamData> {
     return _invariantGraph->varNode(identifier);
   }
 
-  [[nodiscard]] const VarNode& varNodeConst(
+  [[nodiscard]] const VarNode& varNode(
       const std::string& identifier) const {
     return _invariantGraph->varNodeConst(identifier);
   }
@@ -228,7 +223,7 @@ class NodeTestBase : public ::testing::TestWithParam<ParamData> {
     return _invariantGraph->varNode(var.identifier);
   }
 
-  [[nodiscard]] const VarNode& varNodeConst(const Var& var) const {
+  [[nodiscard]] const VarNode& varNode(const Var& var) const {
     return _invariantGraph->varNodeConst(var.identifier);
   }
 
@@ -236,7 +231,7 @@ class NodeTestBase : public ::testing::TestWithParam<ParamData> {
       const std::string& identifier) const {
     return _solverMapping == nullptr
                ? propagation::VAR_VIEW_NULL_ID
-               : _solverMapping->solverId(varNode(identifier)->mappingId());
+               : _solverMapping->solverId(varNode(identifier));
   }
 
   [[nodiscard]] propagation::VarViewId varId(const Var& var) const {
@@ -246,7 +241,13 @@ class NodeTestBase : public ::testing::TestWithParam<ParamData> {
   [[nodiscard]] propagation::VarViewId varId(const VarNode& varNode) const {
     return _solverMapping == nullptr
                ? propagation::VAR_VIEW_NULL_ID
-               : _solverMapping->solverId(varNode.mappingId());
+               : _solverMapping->solverId(varNode);
+  }
+
+  [[nodiscard]] propagation::VarViewId varId(const std::shared_ptr<const VarNode>& varNode) const {
+    return _solverMapping == nullptr
+               ? propagation::VAR_VIEW_NULL_ID
+               : _solverMapping->solverId(varNode);
   }
 
   [[nodiscard]] std::vector<propagation::VarViewId> varIds(
@@ -271,21 +272,21 @@ class NodeTestBase : public ::testing::TestWithParam<ParamData> {
 
   void addInputVarsToSolver() {
     EXPECT_EQ(_solver->numVars(), 0);
-    std::unordered_set<*VarNode> visited;
+    std::unordered_set<std::shared_ptr<VarNode>> visited;
     visited.reserve(invNode().staticInputVarNodes().size() +
                     invNode().dynamicInputVarNodes().size());
     const bool solverWasClosed = !_solver->isOpen();
     if (solverWasClosed) {
       _solver->open();
     }
-    for (const auto& varNode : invNode().staticInputVarNodes()) {
-      if (visited.contains(varNode.get())) {
+    for (const std::shared_ptr<VarNode>& varNode : invNode().staticInputVarNodes()) {
+      if (visited.contains(varNode)) {
         EXPECT_NE(varId(varNode), propagation::NULL_ID);
       } else {
         if (!varNode->isFixed()) {
           EXPECT_EQ(varId(varNode), propagation::NULL_ID);
         }
-        visited.emplace(varNode.get());
+        visited.emplace(varNode);
       }
       if (varId(varNode) == propagation::NULL_ID) {
         const auto& [lb, ub] = varNode->bounds();
@@ -294,14 +295,14 @@ class NodeTestBase : public ::testing::TestWithParam<ParamData> {
       }
       EXPECT_NE(varId(varNode), propagation::NULL_ID);
     }
-    for (const auto& varNode : invNode().dynamicInputVarNodes()) {
-      if (visited.contains(varNode.get())) {
+    for (const std::shared_ptr<VarNode>& varNode : invNode().dynamicInputVarNodes()) {
+      if (visited.contains(varNode)) {
         EXPECT_NE(varId(varNode), propagation::NULL_ID);
       } else {
         if (!varNode->isFixed()) {
           EXPECT_EQ(varId(varNode), propagation::NULL_ID);
         }
-        visited.emplace(varNode.get());
+        visited.emplace(varNode);
       }
       if (varId(varNode) == propagation::NULL_ID) {
         const auto& [lb, ub] = varNode->bounds();
@@ -317,52 +318,65 @@ class NodeTestBase : public ::testing::TestWithParam<ParamData> {
   }
 
   [[nodiscard]] propagation::VarViewId solverVarId(
-      const VarNode& varNode) const {
+      const VarNode& vNode) const {
     return _solverMapping == nullptr
                ? propagation::VAR_VIEW_NULL_ID
-               : _solverMapping->solverId(varNode.mappingId());
+               : _solverMapping->solverId(vNode);
+  }
+
+  [[nodiscard]] propagation::VarViewId solverVarId(
+      const std::shared_ptr<const VarNode>& vNode) const {
+    EXPECT_NE(vNode, nullptr);
+    return solverVarId(*vNode);
+  }
+
+  void expectInputsRegistered(const std::shared_ptr<const InvariantNode>& invNode) {
+    return expectInputsRegistered(*invNode);
   }
 
   void expectInputsRegistered(const InvariantNode& invNode) {
     std::vector<bool> registered(_solver->numVars(), false);
-    for (const auto& varNodeId : invNode.staticInputVarNodes()) {
-      EXPECT_TRUE(solverVarId(varNodeId).isVar());
-      EXPECT_NE(solverVarId(varNodeId), propagation::NULL_ID);
-      if (!varNode(varNodeId).isFixed()) {
-        EXPECT_FALSE(registered.at(size_t{solverVarId(varNodeId)}));
+    for (const auto& vNode : invNode.staticInputVarNodes()) {
+      EXPECT_TRUE(solverVarId(vNode).isVar());
+      EXPECT_NE(solverVarId(vNode), propagation::NULL_ID);
+      if (!vNode->isFixed()) {
+        EXPECT_FALSE(registered.at(size_t{solverVarId(vNode)}));
       }
-      registered.at(size_t{solverVarId(varNodeId)}) = true;
+      registered.at(size_t{solverVarId(vNode)}) = true;
     }
-    for (const auto& varNodeId : invNode.dynamicInputVarNodes()) {
-      EXPECT_TRUE(solverVarId(varNodeId).isVar());
-      EXPECT_NE(solverVarId(varNodeId), propagation::NULL_ID);
-      if (!varNode(varNodeId).isFixed()) {
-        EXPECT_FALSE(registered.at(size_t{solverVarId(varNodeId)}));
+    for (const auto& vNode : invNode.dynamicInputVarNodes()) {
+      EXPECT_TRUE(solverVarId(vNode).isVar());
+      EXPECT_NE(solverVarId(vNode), propagation::NULL_ID);
+      if (!vNode->isFixed()) {
+        EXPECT_FALSE(registered.at(size_t{solverVarId(vNode)}));
       }
-      registered.at(size_t{solverVarId(varNodeId)}) = true;
+      registered.at(size_t{solverVarId(vNode)}) = true;
     }
     for (const bool r : registered) {
       EXPECT_TRUE(r);
     }
   }
 
-  void expectInputTo(const InvariantNode& invNode) const {
-    for (const auto& varNodeId : invNode.staticInputVarNodes()) {
+  static void expectInputTo(const std::shared_ptr<const InvariantNode>& invNode) {
+    return expectInputTo(*invNode);
+  }
+
+  static void expectInputTo(const InvariantNode& invNode) {
+    for (const auto& vNode : invNode.staticInputVarNodes()) {
       bool found = false;
-      for (const auto& invNodeId :
-           _invariantGraph->varNode(varNodeId).staticInputTo()) {
-        if (invNodeId == invNode.id()) {
+      for (const auto& otherInvNode :
+           vNode->staticInputTo()) {
+        if (otherInvNode.get() == &invNode) {
           found = true;
           break;
         }
       }
       EXPECT_TRUE(found);
     }
-    for (const auto& varNodeId : invNode.dynamicInputVarNodes()) {
+    for (const auto& vNode : invNode.dynamicInputVarNodes()) {
       bool found = false;
-      for (const auto& invNodeId :
-           _invariantGraph->varNode(varNodeId).dynamicInputTo()) {
-        if (invNodeId == invNode.id()) {
+      for (const auto& otherInvNode : vNode->dynamicInputTo()) {
+        if (otherInvNode.get() == &invNode) {
           found = true;
           break;
         }
@@ -371,9 +385,13 @@ class NodeTestBase : public ::testing::TestWithParam<ParamData> {
     }
   }
 
-  void expectOutputOf(const InvariantNode& invNode) const {
-    for (const auto& varNodeId : invNode.outputVarNodes()) {
-      EXPECT_EQ(_invariantGraph->varNode(varNodeId).outputOf(), invNode.id());
+  static void expectOutputOf(const std::shared_ptr<const InvariantNode>& invNode) {
+    return expectOutputOf(*invNode);
+  }
+
+  static void expectOutputOf(const InvariantNode& invNode) {
+    for (const auto& vNode : invNode.outputVarNodes()) {
+      EXPECT_EQ(vNode->outputOf().get(), &invNode);
     }
   }
 
@@ -382,7 +400,7 @@ class NodeTestBase : public ::testing::TestWithParam<ParamData> {
     std::vector<Int> inputVals;
     inputVals.reserve(inputVars.size());
     for (const Var& var : inputVars) {
-      inputVals.emplace_back(varNodeConst(var).lowerBound());
+      inputVals.emplace_back(varNode(var).lowerBound());
     }
     if (!inputVals.empty()) {
       --inputVals.back();
@@ -418,14 +436,14 @@ class NodeTestBase : public ::testing::TestWithParam<ParamData> {
   }
 
   Int increaseNextVal(const std::vector<Var>& inputVars,
-                      std::vector<Int>& inputVals) const {
+                      std::vector<Int>& inputVals) {
     EXPECT_EQ(inputVars.size(), inputVals.size());
     for (Int i = static_cast<Int>(inputVals.size()) - 1; i >= 0; --i) {
       const auto vId = varId(inputVars.at(i));
       if (vId == propagation::NULL_ID) {
         continue;
       }
-      const auto& vNode = varNodeConst(inputVars.at(i));
+      const auto& vNode = varNode(inputVars.at(i));
       if (inputVals.at(i) < vNode.upperBound()) {
         for (auto valIter = vNode.constDomain()->begin();
              valIter != vNode.constDomain()->end(); ++valIter) {
@@ -442,7 +460,7 @@ class NodeTestBase : public ::testing::TestWithParam<ParamData> {
   }
 
   void setVarVals(const std::vector<Var>& inputVars,
-                  const std::vector<Int>& vals) const {
+                  const std::vector<Int>& vals) {
     EXPECT_EQ(inputVars.size(), vals.size());
     for (size_t i = 0; i < inputVars.size(); ++i) {
       if (varId(inputVars.at(i)) != propagation::NULL_ID) {
@@ -463,7 +481,7 @@ class NodeTestBase : public ::testing::TestWithParam<ParamData> {
   }
 
   void expectVarVals(const std::vector<Var>& inputVars,
-                     const std::vector<Int>& vals) const {
+                     const std::vector<Int>& vals) {
     EXPECT_EQ(inputVars.size(), vals.size());
     for (size_t i = 0; i < inputVars.size(); ++i) {
       if (varId(inputVars.at(i)) != propagation::NULL_ID) {
@@ -492,10 +510,8 @@ class NodeTestBase : public ::testing::TestWithParam<ParamData> {
   }
 
   void markOutputVar(const std::string& identifier) {
-    const auto vId = varNodeId(identifier);
-    if (vId != NULL_NODE_ID) {
-      varNode(vId).setIsOutputVar(true);
-    }
+    auto& vNode = varNode(identifier);
+    vNode.setIsOutputVar(true);
   }
 
   void markOutputVar(const Var& v) { markOutputVar(v.identifier); }

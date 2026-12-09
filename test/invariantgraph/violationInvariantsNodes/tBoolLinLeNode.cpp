@@ -18,15 +18,15 @@ class BoolLinLeNodeTestFixture : public NodeTestBase<BoolLinRelNode> {
   Var reifiedVar{"reified", std::vector<Int>{}, false};
   Int bound{-1};
 
-  [[nodiscard]] bool isViolating(const bool isRegistered = false) const {
+  [[nodiscard]] bool isViolating(const bool isRegistered = false) {
     if (isRegistered) {
       Int sum = 0;
       for (size_t i = 0; i < coeffs.size(); ++i) {
         if (coeffs.at(i) == 0) {
           continue;
         }
-        if (varNodeConst(inputVars.at(i)).isFixed()) {
-          sum += varNodeConst(inputVars.at(i)).inDomain(bool{true})
+        if (varNode(inputVars.at(i)).isFixed()) {
+          sum += varNode(inputVars.at(i)).inDomain(bool{true})
                      ? coeffs.at(i)
                      : 0;
         } else {
@@ -42,9 +42,9 @@ class BoolLinLeNodeTestFixture : public NodeTestBase<BoolLinRelNode> {
       if (coeffs.at(i) == 0) {
         continue;
       }
-      EXPECT_TRUE(varNodeConst(inputVars.at(i)).isFixed());
+      EXPECT_TRUE(varNode(inputVars.at(i)).isFixed());
       sum +=
-          varNodeConst(inputVars.at(i)).inDomain(bool{true}) ? coeffs.at(i) : 0;
+          varNode(inputVars.at(i)).inDomain(bool{true}) ? coeffs.at(i) : 0;
     }
     return sum > bound;
   }
@@ -68,7 +68,7 @@ class BoolLinLeNodeTestFixture : public NodeTestBase<BoolLinRelNode> {
 
     if (!shouldBeMadeImplicit()) {
       for (const auto& var : inputVars) {
-        _invariantGraph->root().addSearchVarNode(varNodeId(var));
+        _invariantGraph->root().addSearchVarNode(varNode(var));
       }
     }
 
@@ -77,11 +77,11 @@ class BoolLinLeNodeTestFixture : public NodeTestBase<BoolLinRelNode> {
       retrieveBoolVarNode(reifiedVar);
       markOutputVar(reifiedVar);
       createInvariantNode(*_invariantGraph, std::vector<Int>(coeffs),
-                          varNodeIds(inputVars), RelationType::REL_TYPE_LE,
-                          bound, varNodeId(reifiedVar));
+                          varNodes(inputVars), RelationType::REL_TYPE_LE,
+                          bound, varNode(reifiedVar));
     } else {
       createInvariantNode(*_invariantGraph, std::vector<Int>(coeffs),
-                          varNodeIds(inputVars), RelationType::REL_TYPE_LE,
+                          varNodes(inputVars), RelationType::REL_TYPE_LE,
                           bound, shouldHold());
     }
   }

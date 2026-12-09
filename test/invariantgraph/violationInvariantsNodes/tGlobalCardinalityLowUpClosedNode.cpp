@@ -18,13 +18,13 @@ class GlobalCardinalityLowUpClosedNodeTestFixture
   const std::vector<Int> up{1, 2};
   Var reifiedVar{"reified", std::vector<Int>{}, false};
 
-  [[nodiscard]] bool isViolating(const bool isRegistered = false) const {
+  [[nodiscard]] bool isViolating(const bool isRegistered = false) {
     if (isRegistered) {
       std::vector<Int> counts(cover.size(), 0);
       for (const auto& var : inputVars) {
         bool valInCover = false;
-        const Int val = varNodeConst(var).isFixed()
-                            ? varNodeConst(var).lowerBound()
+        const Int val = varNode(var).isFixed()
+                            ? varNode(var).lowerBound()
                             : _solver->currentValue(varId(var));
         for (size_t i = 0; i < cover.size(); ++i) {
           if (val == cover.at(i)) {
@@ -46,7 +46,7 @@ class GlobalCardinalityLowUpClosedNodeTestFixture
     }
     std::vector<Int> counts(cover.size(), 0);
     for (const auto& var : inputVars) {
-      const Int val = varNodeConst(var).lowerBound();
+      const Int val = varNode(var).lowerBound();
       bool valInCover = false;
       for (size_t i = 0; i < cover.size(); ++i) {
         if (val == cover.at(i)) {
@@ -92,11 +92,11 @@ class GlobalCardinalityLowUpClosedNodeTestFixture
       reifiedVar.domain = std::vector<Int>{0, 1};
       retrieveBoolVarNode(reifiedVar);
       markOutputVar(reifiedVar);
-      createInvariantNode(*_invariantGraph, varNodeIds(inputVars),
+      createInvariantNode(*_invariantGraph, varNodes(inputVars),
                           std::vector<Int>{cover}, std::vector<Int>{low},
-                          std::vector<Int>{up}, varNodeId(reifiedVar));
+                          std::vector<Int>{up}, varNode(reifiedVar));
     } else {
-      createInvariantNode(*_invariantGraph, varNodeIds(inputVars),
+      createInvariantNode(*_invariantGraph, varNodes(inputVars),
                           std::vector<Int>{cover}, std::vector<Int>{low},
                           std::vector<Int>{up}, shouldHold());
     }

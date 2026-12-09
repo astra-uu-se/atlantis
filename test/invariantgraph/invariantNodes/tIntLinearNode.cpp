@@ -14,15 +14,15 @@ class IntLinearNodeTestFixture : public NodeTestBase<IntLinearNode> {
   std::vector<Var> inputVars;
   Var outputVar{"output", std::vector<Int>{}, true};
 
-  [[nodiscard]] Int computeOutput(const bool isRegistered = false) const {
+  [[nodiscard]] Int computeOutput(const bool isRegistered = false) {
     if (isRegistered) {
       Int sum = 0;
       for (size_t i = 0; i < coeffs.size(); ++i) {
         if (coeffs.at(i) == 0) {
           continue;
         }
-        if (varNodeConst(inputVars.at(i)).isFixed()) {
-          sum += varNodeConst(inputVars.at(i)).lowerBound() * coeffs.at(i);
+        if (varNode(inputVars.at(i)).isFixed()) {
+          sum += varNode(inputVars.at(i)).lowerBound() * coeffs.at(i);
         } else {
           sum += _solver->currentValue(varId(inputVars.at(i))) * coeffs.at(i);
         }
@@ -34,8 +34,8 @@ class IntLinearNodeTestFixture : public NodeTestBase<IntLinearNode> {
       if (coeffs.at(i) == 0) {
         continue;
       }
-      EXPECT_TRUE(varNodeConst(inputVars.at(i)).isFixed());
-      sum += varNodeConst(inputVars.at(i)).lowerBound() * coeffs.at(i);
+      EXPECT_TRUE(varNode(inputVars.at(i)).isFixed());
+      sum += varNode(inputVars.at(i)).lowerBound() * coeffs.at(i);
     }
     return sum;
   }
@@ -69,7 +69,7 @@ class IntLinearNodeTestFixture : public NodeTestBase<IntLinearNode> {
     markOutputVar(outputVar);
 
     createInvariantNode(*_invariantGraph, std::vector<Int>(coeffs),
-                        varNodeIds(inputVars), varNodeId(outputVar));
+                        varNodes(inputVars), varNode(outputVar));
   }
 };
 
@@ -80,11 +80,11 @@ TEST_P(IntLinearNodeTestFixture, construction) {
   EXPECT_THAT(invNode().coeffs(), ContainerEq(coeffs));
 
   const std::vector<std::shared_ptr<VarNode>> expectedInputs =
-      varNodeIds(inputVars);
+      varNodes(inputVars);
   EXPECT_THAT(invNode().staticInputVarNodes(), ContainerEq(expectedInputs));
 
   const std::vector<std::shared_ptr<VarNode>> expectedOutputs{
-      varNodeId(outputVar)};
+      varNode(outputVar).ptr()};
 
   EXPECT_THAT(invNode().outputVarNodes(), ContainerEq(expectedOutputs));
 }
@@ -160,16 +160,16 @@ TEST(IntLinearNodeRegression, MultiInputOffsetUsesOffsetViewForOutput) {
   const auto graph = std::make_shared<InvariantGraph>();
   graph->open();
 
-  const auto a =
+  auto& a =
       graph->retrieveIntVarNode(std::make_shared<SearchDomain>(0, 2), "a");
-  const auto b =
+  auto& b =
       graph->retrieveIntVarNode(std::make_shared<SearchDomain>(0, 2), "b");
-  const auto out =
+  auto& out =
       graph->retrieveIntVarNode(std::make_shared<SearchDomain>(1, 3), "out");
 
   graph->addInvariantNode(std::make_shared<IntLinearNode>(
       *graph, std::vector<Int>{1, 1},
-      std::vector<std::shared_ptr<VarNode>>{a, b}, out, 1));
+      std::vector<std::shared_ptr<VarNode>>{a.ptr(), b.ptr()}, out, 1));
 
   graph->close();
   const auto mapping =

@@ -12,11 +12,11 @@ class IntAbsNodeTestFixture : public NodeTestBase<IntAbsNode> {
   Var outputVar{"output", std::vector<Int>{}, true};
   Var inputVar{"input", std::vector<Int>{}, true};
 
-  [[nodiscard]] Int computeOutput(const bool isRegistered = false) const {
+  [[nodiscard]] Int computeOutput(const bool isRegistered = false)  {
     if (isRegistered) {
       return std::abs(_solver->currentValue(varId(inputVar)));
     }
-    return std::abs(varNodeConst(inputVar).lowerBound());
+    return std::abs(varNode(inputVar).lowerBound());
   }
 
   void SetUp() override {
@@ -34,8 +34,8 @@ class IntAbsNodeTestFixture : public NodeTestBase<IntAbsNode> {
     retrieveIntVarNode(outputVar);
     markOutputVar(outputVar);
 
-    createInvariantNode(*_invariantGraph, varNodeId(inputVar),
-                        varNodeId(outputVar));
+    createInvariantNode(*_invariantGraph, varNode(inputVar),
+                        varNode(outputVar));
   }
 };
 
@@ -82,7 +82,7 @@ TEST_P(IntAbsNodeTestFixture, propagation) {
   if (shouldBeReplaced()) {
     EXPECT_FALSE(varNode(outputVar).isFixed());
     EXPECT_FALSE(varNode(inputVar).isFixed());
-    EXPECT_EQ(varNode(outputVar).varNodeId(), varNode(inputVar).varNodeId());
+    EXPECT_EQ(varNode(outputVar), varNode(inputVar));
     return;
   }
 

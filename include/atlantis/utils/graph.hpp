@@ -50,8 +50,7 @@ public:
     size_t _id;
     size_t _priority{std::numeric_limits<size_t>::max()};
   public:
-    explicit Node(size_t i, size_t prio, std::vector<size_t>&& outStatic);
-    explicit Node(size_t i, size_t prio, std::vector<size_t>&& outStatic, std::vector<size_t>&& outDynamic);
+    Node(size_t index, size_t prio);
     virtual ~Node() = default;
     [[nodiscard]] size_t id() const noexcept;
     [[nodiscard]] size_t priority() const noexcept;
@@ -66,9 +65,12 @@ public:
     [[nodiscard]] const std::vector<size_t>& incomingDynamic() const noexcept;
     [[nodiscard]] const std::vector<size_t>& outgoingStatic() const noexcept;
     [[nodiscard]] const std::vector<size_t>& outgoingDynamic() const noexcept;
+    size_t sanitize();
 
-    void removeOutgoing(unsigned long destination, bool dynamic);
-    void removeIncoming(unsigned long origin, bool dynamic);
+    void removeOutgoing(size_t destination, bool dynamic);
+    void removeIncoming(size_t origin, bool dynamic);
+    void addOutgoing(size_t destination, bool dynamic);
+    void addIncoming(size_t origin, bool dynamic);
   };
 private:
   std::vector<Node> _nodes;
@@ -91,7 +93,11 @@ private:
 public:
   explicit Graph(size_t numNodes);
 
-  void addNode(Node&& node);
+  void addNode(size_t prio);
+
+  void addEdges(const std::vector<std::pair<size_t, size_t>>& staticEdges);
+
+  void addEdges(const std::vector<std::pair<size_t, size_t>>& staticEdges, const std::vector<std::pair<size_t, size_t>>& dynamicEdges);
 
   std::vector<std::pair<size_t, size_t>> breakStaticCycles();
 

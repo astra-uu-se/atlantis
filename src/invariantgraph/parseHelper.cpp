@@ -113,7 +113,6 @@ static std::vector<std::pair<size_t, Int>> allDifferent(
 }
 
 std::vector<std::shared_ptr<VarNode>> pruneAllDifferentFree(
-    InvariantGraph& invariantGraph,
     const std::vector<std::shared_ptr<VarNode>>& inputVarNodeIds) {
   const auto fixed = allDifferent(inputVarNodeIds);
   std::vector<bool> isFree(inputVarNodeIds.size(), true);
@@ -131,7 +130,6 @@ std::vector<std::shared_ptr<VarNode>> pruneAllDifferentFree(
 }
 
 std::vector<std::shared_ptr<VarNode>> pruneAllDifferentFixed(
-    InvariantGraph& invariantGraph,
     const std::vector<std::shared_ptr<VarNode>>& inputVarNodeIds) {
   const auto fixed = allDifferent(inputVarNodeIds);
   std::vector<std::shared_ptr<VarNode>> fixedVars;

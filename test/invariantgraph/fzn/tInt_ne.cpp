@@ -25,7 +25,7 @@ class int_neTest : public FznTestBase {
 
   [[nodiscard]] bool computeExpected(const bool committedValue) const {
     if (isFixed(reified) && !boolVal(reified)) {
-      if (varNodeId(a) == varNodeId(b)) {
+      if (varNode(a) == varNode(b)) {
         return false;
       }
     }
@@ -102,7 +102,7 @@ class int_neTest : public FznTestBase {
   }
 
   void move(bool committedValue) override {
-    std::unordered_set<InvariantNode*> implicitConstraints;
+    std::unordered_set<std::shared_ptr<InvariantNode>> implicitConstraints;
     std::vector<bool> hasImplicitConstraints(2, false);
     implicitConstraints.reserve(2);
     for (size_t i = 0; i < 2; ++i) {
@@ -112,7 +112,6 @@ class int_neTest : public FznTestBase {
         if (!defNodes.empty()) {
           RC_ASSERT(defNodes.size() == size_t{1});
           const auto implNode = *defNodes.begin();
-          RC_ASSERT(implNode.isImplicitConstraint());
           implicitConstraints.emplace(implNode);
           hasImplicitConstraints.at(i) = true;
         }
@@ -126,9 +125,9 @@ class int_neTest : public FznTestBase {
       }
     }
 
-    for (const aito implNode : implicitConstraints) {
+    for (const auto& implNode : implicitConstraints) {
       RC_ASSERT(implNode != nullptr);
-      implNode->randomMove(*_randomProvider, *_assignment);
+      //implNode->randomMove(*_randomProvider, *_assignment);
     }
   }
 

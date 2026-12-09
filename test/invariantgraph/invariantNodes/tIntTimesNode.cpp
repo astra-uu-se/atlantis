@@ -10,12 +10,12 @@ class IntTimesNodeTestFixture : public NodeTestBase<IntTimesNode> {
   std::vector<Var> inputVars;
   Var outputVar{"output", std::vector<Int>{}, true};
 
-  [[nodiscard]] Int computeOutput(const bool isRegistered = false) const {
+  [[nodiscard]] Int computeOutput(const bool isRegistered = false) {
     if (isRegistered) {
       Int product = 1;
       for (const auto& var : inputVars) {
-        if (varNodeConst(var).isFixed()) {
-          product *= varNodeConst(var).lowerBound();
+        if (varNode(var).isFixed()) {
+          product *= varNode(var).lowerBound();
         } else {
           product *= _solver->currentValue(varId(var));
         }
@@ -24,7 +24,7 @@ class IntTimesNodeTestFixture : public NodeTestBase<IntTimesNode> {
     }
     Int product = 1;
     for (const auto& var : inputVars) {
-      product *= varNodeConst(var).lowerBound();
+      product *= varNode(var).lowerBound();
     }
     return product;
   }
@@ -57,8 +57,8 @@ class IntTimesNodeTestFixture : public NodeTestBase<IntTimesNode> {
     retrieveIntVarNode(outputVar);
     markOutputVar(outputVar);
 
-    createInvariantNode(*_invariantGraph, varNodeId(inputVars.at(0)),
-                        varNodeId(inputVars.at(1)), varNodeId(outputVar));
+    createInvariantNode(*_invariantGraph, varNode(inputVars.at(0)),
+                        varNode(inputVars.at(1)), varNode(outputVar));
   }
 };
 
@@ -120,8 +120,7 @@ TEST_P(IntTimesNodeTestFixture, propagation) {
     EXPECT_FALSE(varNode(outputVar).isFixed());
     const auto& factorVarNode =
         varNode(varNode(inputVars.front()).isFixed() ? inputVars.back()
-                                                     : inputVars.front())
-            .varNodeId();
+                                                     : inputVars.front());
     EXPECT_EQ(varNode(outputVar), factorVarNode);
     return;
   }

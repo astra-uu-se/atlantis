@@ -55,7 +55,6 @@ void InvariantNode::updateReified() {
       }
     }
   }
-  InvariantNode::updateState();
 }
 
 /**
@@ -238,14 +237,14 @@ propagation::VarViewId InvariantNode::violationVarId(
 }
 propagation::VarViewId InvariantNode::setViolationVarId(
     const propagation::VarViewId varId, SolverMapping& mapping) const {
-  if (!isViolationInvariant()) {
-    return propagation::VAR_VIEW_NULL_ID;
-  }
   if (isReified()) {
     if (mapping.solverId(outputVarNodes().front()) == propagation::NULL_ID) {
       mapping.setSolverId(outputVarNodes().front(), varId);
     }
     return mapping.solverId(outputVarNodes().front());
+  }
+  if (!isViolationInvariant()) {
+    return propagation::VAR_VIEW_NULL_ID;
   }
   if (mapping.violationId(ptr()) == propagation::NULL_ID) {
     mapping.setViolationId(ptr(), varId);
@@ -329,7 +328,7 @@ void InvariantNode::removeDynamicInputVarNode(VarNode& dynamicInput) {
   // remove all occurrences:
   for (Int i = static_cast<Int>(_dynamicInputVarNodes.size()) - 1; i >= 0;
        --i) {
-    if (_dynamicInputVarNodes[i].get() == &dynamicInput) {
+    if (*_dynamicInputVarNodes[i] == dynamicInput) {
       _dynamicInputVarNodes.erase(_dynamicInputVarNodes.begin() + i);
     }
   }
@@ -343,7 +342,7 @@ void InvariantNode::removeDynamicInputAtIndex(const size_t index) {
   _dynamicInputVarNodes.erase(_dynamicInputVarNodes.begin() +
                               static_cast<Int>(index));
   const bool shouldUnmark = std::ranges::none_of(
-      _staticInputVarNodes,
+      _dynamicInputVarNodes,
       [&](const std::shared_ptr<VarNode>& other) { return other == varNode; });
   if (shouldUnmark) {
     varNode->unmarkAsInputFor(*this, false);
@@ -390,7 +389,7 @@ void InvariantNode::replaceStaticInputVarNode(
   // Replace all occurrences:
   bool wasInput = false;
   for (auto& sVarId : _staticInputVarNodes) {
-    if (sVarId.get() == &oldStaticVar) {
+    if (oldStaticVar == sVarId) {
       sVarId = newStaticVar;
       wasInput = true;
     }
@@ -409,10 +408,11 @@ void InvariantNode::replaceStaticInputVarNode(
 void InvariantNode::replaceDynamicInputVarNode(
     VarNode& oldDynamicVar, const std::shared_ptr<VarNode>& newDynamicVar) {
   // Replace all occurrences:
+  assert(oldDynamicVar != newDynamicVar);
   bool wasInput = false;
-  for (auto& dVarId : _dynamicInputVarNodes) {
-    if (dVarId.get() == &oldDynamicVar) {
-      dVarId = newDynamicVar;
+  for (auto& dVarNode : _dynamicInputVarNodes) {
+    if (oldDynamicVar == dVarNode) {
+      dVarNode = newDynamicVar;
       wasInput = true;
     }
   }

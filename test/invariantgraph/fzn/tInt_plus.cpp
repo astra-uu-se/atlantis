@@ -52,10 +52,10 @@ class int_plusTest : public FznTestBase {
       return intVal(a) + intVal(b) == intVal(sum);
     }
     if (isFixedTo(a, Int{0})) {
-      return varNodeId(b) == varNodeId(sum);
+      return &varNode(b) == &varNode(sum);
     }
     if (isFixedTo(b, Int{0})) {
-      return varNodeId(a) == varNodeId(sum);
+      return &varNode(a) == &varNode(sum);
     }
     return false;
   }

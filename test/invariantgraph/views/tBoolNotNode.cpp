@@ -11,11 +11,11 @@ class BoolNotNodeTestFixture : public NodeTestBase<BoolNotNode> {
   Var outputVar{"output", std::vector<Int>{}, false};
   Var inputVar{"input", std::vector<Int>{}, false};
 
-  [[nodiscard]] bool computeOutput(const bool isRegistered = false) const {
+  [[nodiscard]] bool computeOutput(const bool isRegistered = false) {
     if (isRegistered) {
       return _solver->currentValue(varId(inputVar)) > 0;
     }
-    return varNodeConst(inputVar).inDomain(bool{false});
+    return varNode(inputVar).inDomain(bool{false});
   }
 
   void SetUp() override {
@@ -32,8 +32,8 @@ class BoolNotNodeTestFixture : public NodeTestBase<BoolNotNode> {
     retrieveBoolVarNode(outputVar);
     markOutputVar(outputVar);
 
-    createInvariantNode(*_invariantGraph, varNodeId(inputVar),
-                        varNodeId(outputVar));
+    createInvariantNode(*_invariantGraph, varNode(inputVar),
+                        varNode(outputVar));
   }
 };
 

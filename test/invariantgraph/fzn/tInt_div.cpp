@@ -58,7 +58,7 @@ class int_divTest : public FznTestBase {
       return isFixedTo(quotient, Int{0});
     }
     if (isFixedTo(denominator, Int{1})) {
-      return varNodeId(numerator) == varNodeId(quotient);
+      return varNode(numerator) == varNode(quotient);
     }
     if (isFixed(numerator) && isFixed(denominator) && isFixed(quotient)) {
       return intVal(numerator) / intVal(denominator) == intVal(quotient);

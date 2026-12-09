@@ -35,18 +35,18 @@ class IntPowNodeTestFixture : public NodeTestBase<IntPowNode> {
     return result;
   }
 
-  [[nodiscard]] Int computeOutput(const bool isRegistered = false) const {
+  [[nodiscard]] Int computeOutput(const bool isRegistered = false) {
     if (isRegistered) {
-      const Int baseVal = varNodeConst(baseVar).isFixed()
-                              ? varNodeConst(baseVar).lowerBound()
+      const Int baseVal = varNode(baseVar).isFixed()
+                              ? varNode(baseVar).lowerBound()
                               : _solver->currentValue(varId(baseVar));
-      const Int exponentVal = varNodeConst(exponentVar).isFixed()
-                                  ? varNodeConst(exponentVar).lowerBound()
+      const Int exponentVal = varNode(exponentVar).isFixed()
+                                  ? varNode(exponentVar).lowerBound()
                                   : _solver->currentValue(varId(exponentVar));
       return int_exp(baseVal, exponentVal);
     }
-    const Int baseVal = varNodeConst(baseVar).lowerBound();
-    const Int exponentVal = varNodeConst(exponentVar).lowerBound();
+    const Int baseVal = varNode(baseVar).lowerBound();
+    const Int exponentVal = varNode(exponentVar).lowerBound();
     return int_exp(baseVal, exponentVal);
   }
 
@@ -61,8 +61,8 @@ class IntPowNodeTestFixture : public NodeTestBase<IntPowNode> {
     retrieveIntVarNode(outputVar);
     markOutputVar(outputVar);
 
-    createInvariantNode(*_invariantGraph, varNodeId(baseVar),
-                        varNodeId(exponentVar), varNodeId(outputVar));
+    createInvariantNode(*_invariantGraph, varNode(baseVar),
+                        varNode(exponentVar), varNode(outputVar));
   }
 };
 
@@ -80,10 +80,10 @@ TEST_P(IntPowNodeTestFixture, propagation) {
 
   std::vector<propagation::VarViewId> inputVarIds;
   for (const auto& vNode : std::array<std::shared_ptr<VarNode>, 2>{
-           varNode(baseVar), varNode(exponentVar)}) {
+           varNode(baseVar).ptr(), varNode(exponentVar).ptr()}) {
     if (!vNode->isFixed()) {
       EXPECT_NE(varId(vNode), propagation::NULL_ID);
-      inputVarIds.emplace_back(varId(var));
+      inputVarIds.emplace_back(varId(vNode));
     }
   }
 

@@ -25,7 +25,7 @@ void InIntervalNode::init() {
   InvariantNode::init();
   assert(
       !isReified() ||
-      reifiedViolationNode()->isIntVar());
+      reifiedViolationNode() != nullptr);
   assert(std::ranges::all_of(
       staticInputVarNodes().begin(), staticInputVarNodes().end(),
       [&](const std::shared_ptr<VarNode>& vNode) { return vNode->isIntVar(); }));
