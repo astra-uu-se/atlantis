@@ -54,16 +54,14 @@ TableNode::TableNode(InvariantGraph& graph,
 void TableNode::init() {
   InvariantNode::init();
   assert(staticInputVarNodes().size() == 1);
-  assert(std::ranges::all_of(staticInputVarNodes(),
-                             [&](const std::shared_ptr<VarNode>& vNode) {
-                               return vNode->isIntVar() ==
-                                      staticInputVarNode(0).isIntVar();
-                             }));
-  assert(std::ranges::all_of(outputVarNodes(),
-                             [&](const std::shared_ptr<VarNode>& vNode) {
-                               return vNode->isIntVar() ==
-                                      staticInputVarNode(0).isIntVar();
-                             }));
+  assert(std::ranges::all_of(
+      staticInputVarNodes(), [&](const std::shared_ptr<VarNode>& vNode) {
+        return vNode->isIntVar() == staticInputVarNode(0).isIntVar();
+      }));
+  assert(std::ranges::all_of(
+      outputVarNodes(), [&](const std::shared_ptr<VarNode>& vNode) {
+        return vNode->isIntVar() == staticInputVarNode(0).isIntVar();
+      }));
   assert(staticInputVarNode(0).isIntVar() || _table.size() <= 2);
 }
 

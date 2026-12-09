@@ -168,8 +168,11 @@ TEST(InvariantGraphTest, SplitGraph) {
   for (size_t i = 0; i < numInvariants; ++i) {
     for (size_t j = 0; j < numInputs; ++j) {
       const std::string identifier(std::to_string(i) + "_" + std::to_string(j));
-      varNodeIdMatrix.at(i).emplace_back(invariantGraph.retrieveIntVarNode(
-          std::make_shared<SearchDomain>(lb, ub), std::string(identifier)).ptr());
+      varNodeIdMatrix.at(i).emplace_back(
+          invariantGraph
+              .retrieveIntVarNode(std::make_shared<SearchDomain>(lb, ub),
+                                  std::string(identifier))
+              .ptr());
     }
   }
 
@@ -280,12 +283,12 @@ TEST(InvariantGraphTest, BreakElementIndexCycle) {
   output2.setIsOutputVar(true);
 
   invariantGraph.addInvariantNode(std::make_shared<ArrayVarElementNode>(
-      invariantGraph, output2, std::vector<std::shared_ptr<VarNode>>{x11.ptr(), x12.ptr()},
-      output1, 0));
+      invariantGraph, output2,
+      std::vector<std::shared_ptr<VarNode>>{x11.ptr(), x12.ptr()}, output1, 0));
 
   invariantGraph.addInvariantNode(std::make_shared<ArrayVarElementNode>(
-      invariantGraph, output1, std::vector<std::shared_ptr<VarNode>>{x21.ptr(), x22.ptr()},
-      output2, 0));
+      invariantGraph, output1,
+      std::vector<std::shared_ptr<VarNode>>{x21.ptr(), x22.ptr()}, output2, 0));
 
   invariantGraph.close();
   propagation::Solver solver;
@@ -307,8 +310,7 @@ TEST(InvariantGraphTest, FixedBoolDomainMismatchCreatesViolationView) {
   SolverMapping mapping;
   solver.open();
 
-  auto& fixedTrue =
-      invariantGraph.retrieveBoolVarNode(true, true);
+  auto& fixedTrue = invariantGraph.retrieveBoolVarNode(true, true);
   fixedTrue.markOutputTo(invariantGraph.root());
 
   mapping.setSolverId(fixedTrue, solver.makeIntVar(1, 1, 1));
@@ -357,12 +359,14 @@ TEST(InvariantGraphTest, AllowDynamicCycle) {
   output2.setIsOutputVar(true);
 
   invariantGraph.addInvariantNode(std::make_shared<ArrayVarElementNode>(
-      invariantGraph, idx1, std::vector<std::shared_ptr<VarNode>>{x1.ptr(), output2.ptr()},
-      output1, 1));
+      invariantGraph, idx1,
+      std::vector<std::shared_ptr<VarNode>>{x1.ptr(), output2.ptr()}, output1,
+      1));
 
   invariantGraph.addInvariantNode(std::make_shared<ArrayVarElementNode>(
-      invariantGraph, idx2, std::vector<std::shared_ptr<VarNode>>{output1.ptr(), x2.ptr()},
-      output2, 1));
+      invariantGraph, idx2,
+      std::vector<std::shared_ptr<VarNode>>{output1.ptr(), x2.ptr()}, output2,
+      1));
 
   invariantGraph.close();
   propagation::Solver solver;

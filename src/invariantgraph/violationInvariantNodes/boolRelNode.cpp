@@ -12,36 +12,36 @@ namespace atlantis::invariantgraph {
 class VarNode;
 
 BoolRelNode::BoolRelNode(InvariantGraph& graph, VarNode& a,
-                         const RelationType relType, VarNode& b,
-                         VarNode& r)
-    : InvariantNode(graph, std::vector<std::shared_ptr<VarNode>>{a.ptr(), b.ptr()},
-                             r),
+                         const RelationType relType, VarNode& b, VarNode& r)
+    : InvariantNode(graph,
+                    std::vector<std::shared_ptr<VarNode>>{a.ptr(), b.ptr()}, r),
       _relType(relType) {}
 
 BoolRelNode::BoolRelNode(InvariantGraph& graph, VarNode& a,
                          const RelationType relType, VarNode& b,
                          const bool shouldHold)
-    : InvariantNode(graph, std::vector<std::shared_ptr<VarNode>>{a.ptr(), b.ptr()},
-                             shouldHold),
+    : InvariantNode(graph,
+                    std::vector<std::shared_ptr<VarNode>>{a.ptr(), b.ptr()},
+                    shouldHold),
       _relType(relType) {}
 
 void BoolRelNode::init() {
   InvariantNode::init();
-  assert(
-      !isReified() ||
-      reifiedViolationNode() != nullptr);
-  assert(std::ranges::none_of(
-      staticInputVarNodes().begin(), staticInputVarNodes().end(),
-      [&](const std::shared_ptr<VarNode>& vNode) { return vNode->isIntVar(); }));
+  assert(!isReified() || reifiedViolationNode() != nullptr);
+  assert(std::ranges::none_of(staticInputVarNodes().begin(),
+                              staticInputVarNodes().end(),
+                              [&](const std::shared_ptr<VarNode>& vNode) {
+                                return vNode->isIntVar();
+                              }));
 }
 
 void BoolRelNode::postConstraint() {
   InvariantNode::postConstraint();
   if (isReified()) {
-    constraintSolver().bool_rel_reif(
-        staticInputVarNode(0).constraintVarId(), _relType,
-        staticInputVarNode(1).constraintVarId(),
-        reifiedViolationNode()->constraintVarId());
+    constraintSolver().bool_rel_reif(staticInputVarNode(0).constraintVarId(),
+                                     _relType,
+                                     staticInputVarNode(1).constraintVarId(),
+                                     reifiedViolationNode()->constraintVarId());
   } else {
     constraintSolver().bool_rel(
         staticInputVarNode(0).constraintVarId(), _relType,
@@ -114,8 +114,7 @@ bool BoolRelNode::replace() {
   VarNode& frontVarNodeId = staticInputVarNode(0);
   for (size_t i = 1; i < staticInputVarNodes().size(); i++) {
     if (&staticInputVarNode(i) != &frontVarNodeId) {
-      invariantGraph().replaceVarNode(staticInputVarNode(i),
-                                      frontVarNodeId);
+      invariantGraph().replaceVarNode(staticInputVarNode(i), frontVarNodeId);
     }
   }
   return true;
@@ -128,11 +127,10 @@ void BoolRelNode::registerOutputVars(propagation::SolverBase& solver,
   }
   if (staticInputVarNodes().size() == 1) {
     assert(_fixedRhs.has_value());
-    setViolationVarId(
-        makeSolverConstBoolRelation(
-            solver, mapping.solverId(staticInputVarNode(0)), _relType,
-            *_fixedRhs),
-        mapping);
+    setViolationVarId(makeSolverConstBoolRelation(
+                          solver, mapping.solverId(staticInputVarNode(0)),
+                          _relType, *_fixedRhs),
+                      mapping);
   } else {
     assert(staticInputVarNodes().size() == 2);
     registerViolation(solver, mapping);
@@ -154,10 +152,10 @@ void BoolRelNode::registerNode(propagation::SolverBase& solver,
   assert(violationVarId(mapping) != propagation::NULL_ID);
   assert(violationVarId(mapping).isVar());
 
-  makeSolverBoolRelation(
-      solver, mapping.solverId(staticInputVarNode(0)), _relType,
-      mapping.solverId(staticInputVarNodes().back()), violationVarId(mapping),
-      shouldHold());
+  makeSolverBoolRelation(solver, mapping.solverId(staticInputVarNode(0)),
+                         _relType,
+                         mapping.solverId(staticInputVarNodes().back()),
+                         violationVarId(mapping), shouldHold());
 }
 
 std::string BoolRelNode::dotLangIdentifier() const {

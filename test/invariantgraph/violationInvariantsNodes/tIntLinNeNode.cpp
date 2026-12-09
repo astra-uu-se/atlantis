@@ -68,12 +68,12 @@ class IntLinNeNodeTestFixture : public NodeTestBase<IntLinRelNode> {
       retrieveBoolVarNode(reifiedVar);
       markOutputVar(reifiedVar);
       createInvariantNode(*_invariantGraph, std::vector<Int>(coeffs),
-                          varNodes(inputVars), RelationType::REL_TYPE_NE,
-                          bound, varNode(reifiedVar));
+                          varNodes(inputVars), RelationType::REL_TYPE_NE, bound,
+                          varNode(reifiedVar));
     } else {
       createInvariantNode(*_invariantGraph, std::vector<Int>(coeffs),
-                          varNodes(inputVars), RelationType::REL_TYPE_NE,
-                          bound, shouldHold());
+                          varNodes(inputVars), RelationType::REL_TYPE_NE, bound,
+                          shouldHold());
     }
   }
 };

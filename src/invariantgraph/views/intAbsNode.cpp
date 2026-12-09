@@ -19,10 +19,8 @@ IntAbsNode::IntAbsNode(InvariantGraph& graph, VarNode& staticInput,
 
 void IntAbsNode::init() {
   InvariantNode::init();
-  assert(
-      outputVarNode(0).isIntVar());
-  assert(
-      staticInputVarNode(0).isIntVar());
+  assert(outputVarNode(0).isIntVar());
+  assert(staticInputVarNode(0).isIntVar());
 }
 
 void IntAbsNode::postConstraint() {
@@ -74,8 +72,7 @@ bool IntAbsNode::replace() {
   if (!canBeReplaced()) {
     return false;
   }
-  invariantGraph().replaceVarNode(outputVarNode(0),
-                                  staticInputVarNode(0));
+  invariantGraph().replaceVarNode(outputVarNode(0), staticInputVarNode(0));
   return true;
 }
 

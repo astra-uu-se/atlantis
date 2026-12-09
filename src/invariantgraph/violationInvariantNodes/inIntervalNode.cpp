@@ -23,12 +23,12 @@ InIntervalNode::InIntervalNode(InvariantGraph& graph, VarNode& input,
 
 void InIntervalNode::init() {
   InvariantNode::init();
-  assert(
-      !isReified() ||
-      reifiedViolationNode() != nullptr);
-  assert(std::ranges::all_of(
-      staticInputVarNodes().begin(), staticInputVarNodes().end(),
-      [&](const std::shared_ptr<VarNode>& vNode) { return vNode->isIntVar(); }));
+  assert(!isReified() || reifiedViolationNode() != nullptr);
+  assert(std::ranges::all_of(staticInputVarNodes().begin(),
+                             staticInputVarNodes().end(),
+                             [&](const std::shared_ptr<VarNode>& vNode) {
+                               return vNode->isIntVar();
+                             }));
 }
 
 void InIntervalNode::postConstraint() {
@@ -63,8 +63,8 @@ void InIntervalNode::registerOutputVars(propagation::SolverBase& solver,
       assert(!isReified());
       mapping.setIntermediateId(
           ptr(), solver.makeIntView<propagation::InIntervalConst>(
-                    solver, mapping.solverId(staticInputVarNodes().front()),
-                    _lb, _ub));
+                     solver, mapping.solverId(staticInputVarNodes().front()),
+                     _lb, _ub));
       setViolationVarId(solver.makeIntView<propagation::NotEqualConst>(
                             solver, mapping.intermediateId(ptr()), 0),
                         mapping);

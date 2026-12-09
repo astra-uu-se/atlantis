@@ -17,8 +17,9 @@ namespace atlantis::invariantgraph {
 
 ArrayIntMinimumNode::ArrayIntMinimumNode(InvariantGraph& graph, VarNode& a,
                                          VarNode& b, VarNode& output)
-    : ArrayIntMinimumNode(graph, std::vector<std::shared_ptr<VarNode>>{a.ptr(), b.ptr()},
-                          output) {}
+    : ArrayIntMinimumNode(
+          graph, std::vector<std::shared_ptr<VarNode>>{a.ptr(), b.ptr()},
+          output) {}
 
 ArrayIntMinimumNode::ArrayIntMinimumNode(
     InvariantGraph& graph, std::vector<std::shared_ptr<VarNode>>&& vars,
@@ -28,11 +29,12 @@ ArrayIntMinimumNode::ArrayIntMinimumNode(
 
 void ArrayIntMinimumNode::init() {
   InvariantNode::init();
-  assert(
-      outputVarNode(0).isIntVar());
-  assert(std::ranges::all_of(
-      staticInputVarNodes().begin(), staticInputVarNodes().end(),
-      [&](const std::shared_ptr<VarNode>& vNode) { return vNode->isIntVar(); }));
+  assert(outputVarNode(0).isIntVar());
+  assert(std::ranges::all_of(staticInputVarNodes().begin(),
+                             staticInputVarNodes().end(),
+                             [&](const std::shared_ptr<VarNode>& vNode) {
+                               return vNode->isIntVar();
+                             }));
 }
 
 void ArrayIntMinimumNode::postConstraint() {
@@ -110,8 +112,7 @@ bool ArrayIntMinimumNode::replace() {
   }
   if (staticInputVarNodes().size() == 1 &&
       _upperBound >= staticInputVarNode(0).upperBound()) {
-    invariantGraph().replaceVarNode(outputVarNode(0),
-                                    staticInputVarNode(0));
+    invariantGraph().replaceVarNode(outputVarNode(0), staticInputVarNode(0));
     return true;
   }
   assert(outputVarNodes().size() == 1 && outputVarNode(0).isFixed());
@@ -128,8 +129,7 @@ void ArrayIntMinimumNode::registerOutputVars(propagation::SolverBase& solver,
     mapping.setSolverId(
         outputVarNode(0),
         solver.makeIntView<propagation::IntMinView>(
-            solver, mapping.solverId(staticInputVarNode(0)),
-            _upperBound));
+            solver, mapping.solverId(staticInputVarNode(0)), _upperBound));
   } else if (!staticInputVarNodes().empty()) {
     if (_upperBound > staticInputVarNode(0).lowerBound()) {
       mapping.setIntermediateId(ptr(), solver.makeIntVar(0, 0, 0));

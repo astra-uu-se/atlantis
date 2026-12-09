@@ -152,7 +152,6 @@ class VarNode : public std::enable_shared_from_this<VarNode> {
   bool operator==(const std::shared_ptr<const VarNode>&) const noexcept;
   bool operator!=(const std::shared_ptr<const VarNode>&) const noexcept;
 
-
   std::ostream& dotLangIdentifier(std::ostream&,
                                   const std::string& identifier) const;
 };

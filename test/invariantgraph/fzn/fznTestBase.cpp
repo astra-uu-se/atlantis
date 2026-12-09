@@ -60,9 +60,8 @@ const VarNode& FznTestBase::varNodeConst(const std::string& identifier) const {
 }
 
 propagation::VarViewId FznTestBase::varId(const VarNode& vNode) const {
-  return _solverMapping != nullptr
-             ? _solverMapping->solverId(vNode)
-             : propagation::VAR_VIEW_NULL_ID;
+  return _solverMapping != nullptr ? _solverMapping->solverId(vNode)
+                                   : propagation::VAR_VIEW_NULL_ID;
 }
 
 propagation::VarViewId FznTestBase::varId(const std::string& identifier) const {
@@ -150,10 +149,9 @@ bool FznTestBase::boolVal(const std::string& identifier,
     RC_ASSERT(!vNode.isIntVar());
     if (_solverMapping != nullptr &&
         _solverMapping->solverId(vNode) != propagation::NULL_ID) {
-      ret = (committedValue ? _solver->committedValue(
-                                  _solverMapping->solverId(vNode))
-                            : _solver->currentValue(_solverMapping->solverId(
-                                  vNode))) == 0;
+      ret = (committedValue
+                 ? _solver->committedValue(_solverMapping->solverId(vNode))
+                 : _solver->currentValue(_solverMapping->solverId(vNode))) == 0;
     } else if (vNode.constDomain()->size() > 0) {
       RC_ASSERT(vNode.isFixed() || !vNode.isOutputVar());
       ret = vNode.inDomain(bool{true});
@@ -210,10 +208,9 @@ Int FznTestBase::intVal(const std::string& identifier,
     RC_ASSERT(vNode.isIntVar());
     if (_solverMapping != nullptr &&
         _solverMapping->solverId(vNode) != propagation::NULL_ID) {
-      ret = committedValue ? _solver->committedValue(
-                                 _solverMapping->solverId(vNode))
-                           : _solver->currentValue(
-                                 _solverMapping->solverId(vNode));
+      ret = committedValue
+                ? _solver->committedValue(_solverMapping->solverId(vNode))
+                : _solver->currentValue(_solverMapping->solverId(vNode));
     } else {
       RC_ASSERT(vNode.isFixed() || !vNode.isOutputVar());
       ret = vNode.lowerBound();
@@ -866,12 +863,13 @@ void FznTestBase::changeValue(VarNode& vNode, const bool committedValue) {
   }
   const Int curVal = committedValue ? _solver->committedValue(varId(vNode))
                                     : _solver->currentValue(varId(vNode));
-  const size_t offset =
-      std::uniform_int_distribution<size_t>(0, vNode.constDomain()->size() - 2)(gen);
+  const size_t offset = std::uniform_int_distribution<size_t>(
+      0, vNode.constDomain()->size() - 2)(gen);
   const Int newVal = *(vNode.constDomain()->begin() + offset);
   RC_ASSERT(varId(vNode).isVar());
-  _solver->setValue(varId(vNode),
-                    curVal != newVal ? newVal : vNode.constDomain()->upperBound());
+  _solver->setValue(varId(vNode), curVal != newVal
+                                      ? newVal
+                                      : vNode.constDomain()->upperBound());
 }
 
 void FznTestBase::markOutputVar(const std::string& identifier) {
@@ -942,7 +940,8 @@ void FznTestBase::rapidCheck(const bool reachesFixpoint,
       }
       query();
       if (p == numProbes) {
-        for (const auto& implNode : _invariantGraph->implicitConstraintNodes()) {
+        for (const auto& implNode :
+             _invariantGraph->implicitConstraintNodes()) {
           RC_ASSERT(_solverMapping != nullptr);
           const auto& neighborhood = _solverMapping->neighborhood(implNode);
           if (dynamic_cast<search::neighborhoods::NeighborhoodCombinator*>(

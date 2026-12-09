@@ -17,10 +17,8 @@ IntModViewNode::IntModViewNode(InvariantGraph& graph, VarNode& staticInput,
 
 void IntModViewNode::init() {
   InvariantNode::init();
-  assert(
-      outputVarNode(0).isIntVar());
-  assert(
-      staticInputVarNode(0).isIntVar());
+  assert(outputVarNode(0).isIntVar());
+  assert(staticInputVarNode(0).isIntVar());
 }
 
 void IntModViewNode::postConstraint() {

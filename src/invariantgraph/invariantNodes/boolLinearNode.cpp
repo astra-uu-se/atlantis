@@ -24,11 +24,11 @@ BoolLinearNode::BoolLinearNode(InvariantGraph& graph, std::vector<Int>&& coeffs,
 
 void BoolLinearNode::init() {
   InvariantNode::init();
-  assert(
-      outputVarNode(0).isIntVar());
-  assert(std::ranges::none_of(
-      staticInputVarNodes(),
-      [&](const std::shared_ptr<VarNode>& vNode) { return vNode->isIntVar(); }));
+  assert(outputVarNode(0).isIntVar());
+  assert(std::ranges::none_of(staticInputVarNodes(),
+                              [&](const std::shared_ptr<VarNode>& vNode) {
+                                return vNode->isIntVar();
+                              }));
 }
 
 void BoolLinearNode::postConstraint() {
@@ -59,7 +59,8 @@ void BoolLinearNode::updateState() {
   for (Int i = 0; i < static_cast<Int>(staticInputVarNodes().size()); ++i) {
     if (staticInputVarNode(i).isFixed() || _coeffs.at(i) == 0) {
       // var i is fixed: reduce the RHS:
-      _rhsOffset -= staticInputVarNode(i).inDomain(bool{true}) ? _coeffs.at(i) : 0;
+      _rhsOffset -=
+          staticInputVarNode(i).inDomain(bool{true}) ? _coeffs.at(i) : 0;
       indicesToRemove.emplace_back(i);
     }
   }

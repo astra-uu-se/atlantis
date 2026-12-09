@@ -131,8 +131,9 @@ TEST(CircuitNodeRegression, UpdateStateRespectsZeroOffsetForTwoNodeCircuit) {
   auto& b = graph.retrieveIntVarNode(
       std::make_shared<SearchDomain>(std::vector<Int>{0}), "b");
 
-  const auto addedInvNode = graph.addInvariantNode(std::make_shared<CircuitNode>(
-      graph, std::vector<std::shared_ptr<VarNode>>{a.ptr(), b.ptr()}, 0));
+  const auto addedInvNode =
+      graph.addInvariantNode(std::make_shared<CircuitNode>(
+          graph, std::vector<std::shared_ptr<VarNode>>{a.ptr(), b.ptr()}, 0));
   const auto iNode = std::dynamic_pointer_cast<CircuitNode>(addedInvNode);
 
   EXPECT_NO_THROW(iNode->updateState());

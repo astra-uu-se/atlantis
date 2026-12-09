@@ -16,10 +16,8 @@ BoolNotNode::BoolNotNode(InvariantGraph& graph, VarNode& staticInput,
 
 void BoolNotNode::init() {
   InvariantNode::init();
-  assert(
-      !outputVarNode(0).isIntVar());
-  assert(
-      !staticInputVarNode(0).isIntVar());
+  assert(!outputVarNode(0).isIntVar());
+  assert(!staticInputVarNode(0).isIntVar());
 }
 void BoolNotNode::postConstraint() {
   InvariantNode::postConstraint();
@@ -50,8 +48,7 @@ bool BoolNotNode::canBeReplaced() const {
   if (state() != InvariantNodeState::ACTIVE) {
     return false;
   }
-  return staticInputVarNode(0).staticInputTo().size() ==
-             1 &&
+  return staticInputVarNode(0).staticInputTo().size() == 1 &&
          staticInputVarNode(0).definingNodes().empty() &&
          !outputVarNode(0).staticInputTo().empty();
 }
@@ -60,9 +57,8 @@ bool BoolNotNode::replace() {
   if (!canBeReplaced()) {
     return false;
   }
-  invariantGraph().addInvariantNode(
-      std::make_shared<BoolNotNode>(invariantGraph(), outputVarNode(0),
-                                    staticInputVarNode(0)));
+  invariantGraph().addInvariantNode(std::make_shared<BoolNotNode>(
+      invariantGraph(), outputVarNode(0), staticInputVarNode(0)));
   return true;
 }
 

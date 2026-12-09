@@ -21,12 +21,14 @@ namespace atlantis::invariantgraph {
 
 ArrayBoolXorNode::ArrayBoolXorNode(InvariantGraph& graph, VarNode& a,
                                    VarNode& b, VarNode& reified)
-    : ArrayBoolXorNode(graph, std::vector<std::shared_ptr<VarNode>>{a.ptr(), b.ptr()},
+    : ArrayBoolXorNode(graph,
+                       std::vector<std::shared_ptr<VarNode>>{a.ptr(), b.ptr()},
                        reified) {}
 
 ArrayBoolXorNode::ArrayBoolXorNode(InvariantGraph& graph, VarNode& a,
                                    VarNode& b, const bool shouldHold)
-    : ArrayBoolXorNode(graph, std::vector<std::shared_ptr<VarNode>>{a.ptr(), b.ptr()},
+    : ArrayBoolXorNode(graph,
+                       std::vector<std::shared_ptr<VarNode>>{a.ptr(), b.ptr()},
                        shouldHold) {}
 
 ArrayBoolXorNode::ArrayBoolXorNode(
@@ -54,9 +56,8 @@ void ArrayBoolXorNode::postConstraint() {
         toConstraintVarIds(staticInputVarNodes()),
         reifiedViolationNode()->constraintVarId());
   }
-  constraintSolver().array_bool_xor(
-      toConstraintVarIds(staticInputVarNodes()),
-      shouldHold());
+  constraintSolver().array_bool_xor(toConstraintVarIds(staticInputVarNodes()),
+                                    shouldHold());
 }
 
 void ArrayBoolXorNode::updateState() {
@@ -64,13 +65,11 @@ void ArrayBoolXorNode::updateState() {
   if (!isReified()) {
     const size_t numFixedTrue = std::ranges::count_if(
         staticInputVarNodes(), [&](const std::shared_ptr<VarNode>& vNode) {
-          return vNode->isFixed() &&
-                 vNode->inDomain(true);
+          return vNode->isFixed() && vNode->inDomain(true);
         });
     const size_t numFixedFalse = std::ranges::count_if(
         staticInputVarNodes(), [&](const std::shared_ptr<VarNode>& vNode) {
-          return vNode->isFixed() &&
-                 vNode->inDomain(false);
+          return vNode->isFixed() && vNode->inDomain(false);
         });
     if (shouldHold() ? (numFixedTrue == 1 &&
                         numFixedFalse == staticInputVarNodes().size() - 1)
@@ -128,8 +127,7 @@ bool ArrayBoolXorNode::replace() {
     assert(_containsFixedTrue.has_value());
     if (_containsFixedTrue.has_value() && *_containsFixedTrue) {
       invariantGraph().addInvariantNode(std::make_shared<BoolNotNode>(
-          invariantGraph(), staticInputVarNode(0),
-          outputVarNode(0)));
+          invariantGraph(), staticInputVarNode(0), outputVarNode(0)));
     } else {
       invariantGraph().replaceVarNode(*reifiedViolationNode(),
                                       staticInputVarNode(0));
@@ -139,13 +137,12 @@ bool ArrayBoolXorNode::replace() {
   assert(staticInputVarNodes().size() == 2);
   if (isReified()) {
     invariantGraph().addInvariantNode(std::make_shared<BoolRelNode>(
-        invariantGraph(), staticInputVarNode(0),
-        RelationType::REL_TYPE_NE, *staticInputVarNodes().back(),
-        *reifiedViolationNode()));
+        invariantGraph(), staticInputVarNode(0), RelationType::REL_TYPE_NE,
+        *staticInputVarNodes().back(), *reifiedViolationNode()));
   } else {
     invariantGraph().addInvariantNode(std::make_shared<BoolRelNode>(
-        invariantGraph(), staticInputVarNode(0),
-        RelationType::REL_TYPE_NE, *staticInputVarNodes().back(), shouldHold()));
+        invariantGraph(), staticInputVarNode(0), RelationType::REL_TYPE_NE,
+        *staticInputVarNodes().back(), shouldHold()));
   }
   return true;
 }

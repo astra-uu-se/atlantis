@@ -17,11 +17,12 @@ IntPowNode::IntPowNode(InvariantGraph& graph, VarNode& base, VarNode& exponent,
 
 void IntPowNode::init() {
   InvariantNode::init();
-  assert(
-      outputVarNode(0).isIntVar());
-  assert(std::ranges::all_of(
-      staticInputVarNodes().begin(), staticInputVarNodes().end(),
-      [&](const std::shared_ptr<VarNode>& vNode) { return vNode->isIntVar(); }));
+  assert(outputVarNode(0).isIntVar());
+  assert(std::ranges::all_of(staticInputVarNodes().begin(),
+                             staticInputVarNodes().end(),
+                             [&](const std::shared_ptr<VarNode>& vNode) {
+                               return vNode->isIntVar();
+                             }));
 }
 
 void IntPowNode::postConstraint() {
@@ -54,21 +55,15 @@ void IntPowNode::registerNode(propagation::SolverBase& solver,
   assert(mapping.solverId(outputVarNode(0)).isVar());
 
   solver.makeInvariant<propagation::Pow>(
-      solver, mapping.solverId(outputVarNode(0)),
-      mapping.solverId(base()), mapping.solverId(exponent()));
+      solver, mapping.solverId(outputVarNode(0)), mapping.solverId(base()),
+      mapping.solverId(exponent()));
 }
 
-VarNode& IntPowNode::base() const {
-  return *staticInputVarNodes().front();
-}
+VarNode& IntPowNode::base() const { return *staticInputVarNodes().front(); }
 
-VarNode& IntPowNode::exponent() const {
-  return *staticInputVarNodes().back();
-}
+VarNode& IntPowNode::exponent() const { return *staticInputVarNodes().back(); }
 
-VarNode& IntPowNode::power() const {
-  return outputVarNode(0);
-}
+VarNode& IntPowNode::power() const { return outputVarNode(0); }
 
 std::string IntPowNode::dotLangIdentifier() const { return "int_pow"; }
 

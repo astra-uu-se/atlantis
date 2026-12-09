@@ -95,7 +95,7 @@ class fzn_countTest : public FznTestBase {
 
     for (const auto& implNode : implicitConstraints) {
       RC_ASSERT(implNode != nullptr);
-      //implNode->randomMove(*_randomProvider, *_assignment);
+      // implNode->randomMove(*_randomProvider, *_assignment);
     }
   }
 

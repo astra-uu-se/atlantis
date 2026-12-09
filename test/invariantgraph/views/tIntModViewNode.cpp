@@ -31,8 +31,8 @@ class IntModViewNodeTestFixture : public NodeTestBase<IntModViewNode> {
     retrieveIntVarNode(outputVar);
     markOutputVar(outputVar);
 
-    createInvariantNode(*_invariantGraph, varNode(inputVar),
-                        varNode(outputVar), denominator);
+    createInvariantNode(*_invariantGraph, varNode(inputVar), varNode(outputVar),
+                        denominator);
   }
 };
 

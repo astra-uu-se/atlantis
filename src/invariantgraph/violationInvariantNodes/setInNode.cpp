@@ -28,12 +28,12 @@ SetInNode::SetInNode(InvariantGraph& graph, VarNode& input,
 
 void SetInNode::init() {
   InvariantNode::init();
-  assert(
-      !isReified() ||
-      !reifiedViolationNode()->isIntVar());
-  assert(std::ranges::all_of(
-      staticInputVarNodes().begin(), staticInputVarNodes().end(),
-      [&](const std::shared_ptr<VarNode>& vNode) { return vNode->isIntVar(); }));
+  assert(!isReified() || !reifiedViolationNode()->isIntVar());
+  assert(std::ranges::all_of(staticInputVarNodes().begin(),
+                             staticInputVarNodes().end(),
+                             [&](const std::shared_ptr<VarNode>& vNode) {
+                               return vNode->isIntVar();
+                             }));
 }
 void SetInNode::postConstraint() {
   InvariantNode::postConstraint();
@@ -42,8 +42,8 @@ void SetInNode::postConstraint() {
         staticInputVarNode(0).constraintVarId(), _values,
         reifiedViolationNode()->constraintVarId());
   }
-  constraintSolver().set_in(staticInputVarNode(0).constraintVarId(),
-                            _values, shouldHold());
+  constraintSolver().set_in(staticInputVarNode(0).constraintVarId(), _values,
+                            shouldHold());
 }
 
 void SetInNode::updateState() {
@@ -69,7 +69,7 @@ void SetInNode::registerOutputVars(propagation::SolverBase& solver,
       if (!shouldHold()) {
         mapping.setIntermediateId(
             ptr(), solver.makeIntView<propagation::InIntervalConst>(
-                      solver, input, _values->front(), _values->back()));
+                       solver, input, _values->front(), _values->back()));
         setViolationVarId(
             makeSolverConstBoolRelation(solver, mapping.intermediateId(ptr()),
                                         RelationType::REL_TYPE_EQ, false),

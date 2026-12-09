@@ -39,10 +39,11 @@ void CountImplicitNode::registerNode(propagation::SolverBase&,
                                      SolverMapping& mapping) const {
   assert(!mapping.hasNeighborhood(ptr()));
   assert(!outputVarNodes().empty());
-  assert(std::ranges::all_of(
-      outputVarNodes(), [&](const std::shared_ptr<VarNode>& vNode) {
-        return vNode->definingNodes().size() == 1 && vNode->outputOf().get() == this;
-      }));
+  assert(std::ranges::all_of(outputVarNodes(),
+                             [&](const std::shared_ptr<VarNode>& vNode) {
+                               return vNode->definingNodes().size() == 1 &&
+                                      vNode->outputOf().get() == this;
+                             }));
 
   std::vector<search::SearchVar> searchVars;
   searchVars.reserve(outputVarNodes().size());
@@ -52,7 +53,7 @@ void CountImplicitNode::registerNode(propagation::SolverBase&,
   }
   mapping.setNeighborhood(
       ptr(), std::make_shared<search::neighborhoods::CountNeighborhood>(
-                std::move(searchVars), _needle, _amount));
+                 std::move(searchVars), _needle, _amount));
 }
 
 std::string CountImplicitNode::dotLangIdentifier() const { return "count"; }

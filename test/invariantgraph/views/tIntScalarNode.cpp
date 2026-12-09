@@ -33,8 +33,8 @@ class IntScalarNodeTestFixture : public NodeTestBase<IntScalarNode> {
     retrieveIntVarNode(outputVar);
     markOutputVar(outputVar);
 
-    createInvariantNode(*_invariantGraph, varNode(inputVar),
-                        varNode(outputVar), factor, offset);
+    createInvariantNode(*_invariantGraph, varNode(inputVar), varNode(outputVar),
+                        factor, offset);
   }
 };
 

@@ -29,12 +29,12 @@ BoolClauseNode::BoolClauseNode(InvariantGraph& graph,
 
 void BoolClauseNode::init() {
   InvariantNode::init();
-  assert(
-      !isReified() ||
-      !reifiedViolationNode()->isIntVar());
-  assert(std::ranges::none_of(
-      staticInputVarNodes().begin(), staticInputVarNodes().end(),
-      [&](const std::shared_ptr<VarNode>& vNode) { return vNode->isIntVar(); }));
+  assert(!isReified() || !reifiedViolationNode()->isIntVar());
+  assert(std::ranges::none_of(staticInputVarNodes().begin(),
+                              staticInputVarNodes().end(),
+                              [&](const std::shared_ptr<VarNode>& vNode) {
+                                return vNode->isIntVar();
+                              }));
 }
 
 void BoolClauseNode::postConstraint() {
@@ -129,11 +129,11 @@ bool BoolClauseNode::replace() {
                                         staticInputVarNode(0));
       } else {
         invariantGraph().addInvariantNode(std::make_shared<BoolNotNode>(
-            invariantGraph(), staticInputVarNode(0),
-            *reifiedViolationNode()));
+            invariantGraph(), staticInputVarNode(0), *reifiedViolationNode()));
       }
     } else {
-      staticInputVarNode(0).fixToValue(_numPosVars > 0 ? shouldHold() : !shouldHold());
+      staticInputVarNode(0).fixToValue(_numPosVars > 0 ? shouldHold()
+                                                       : !shouldHold());
     }
     return true;
   }

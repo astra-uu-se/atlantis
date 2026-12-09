@@ -12,7 +12,7 @@ class IntAbsNodeTestFixture : public NodeTestBase<IntAbsNode> {
   Var outputVar{"output", std::vector<Int>{}, true};
   Var inputVar{"input", std::vector<Int>{}, true};
 
-  [[nodiscard]] Int computeOutput(const bool isRegistered = false)  {
+  [[nodiscard]] Int computeOutput(const bool isRegistered = false) {
     if (isRegistered) {
       return std::abs(_solver->currentValue(varId(inputVar)));
     }

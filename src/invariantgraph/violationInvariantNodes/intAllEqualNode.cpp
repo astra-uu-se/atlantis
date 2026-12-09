@@ -37,8 +37,7 @@ IntAllEqualNode::IntAllEqualNode(InvariantGraph& graph, VarNode& a, VarNode& b,
 IntAllEqualNode::IntAllEqualNode(InvariantGraph& graph,
                                  std::vector<std::shared_ptr<VarNode>>&& vars,
                                  VarNode& r, const bool breaksCycle)
-    : InvariantNode(graph, std::move(vars), r),
-      _breaksCycle(breaksCycle) {}
+    : InvariantNode(graph, std::move(vars), r), _breaksCycle(breaksCycle) {}
 
 IntAllEqualNode::IntAllEqualNode(InvariantGraph& graph,
                                  std::vector<std::shared_ptr<VarNode>>&& vars,
@@ -48,12 +47,12 @@ IntAllEqualNode::IntAllEqualNode(InvariantGraph& graph,
 
 void IntAllEqualNode::init() {
   InvariantNode::init();
-  assert(
-      !isReified() ||
-      !reifiedViolationNode()->isIntVar());
+  assert(!isReified() || !reifiedViolationNode()->isIntVar());
   assert(std::ranges::all_of(staticInputVarNodes().begin(),
                              staticInputVarNodes().end(),
-                             [&](const std::shared_ptr<VarNode>& vNode) { return vNode->isIntVar(); }));
+                             [&](const std::shared_ptr<VarNode>& vNode) {
+                               return vNode->isIntVar();
+                             }));
 }
 
 void IntAllEqualNode::postConstraint() {
@@ -65,9 +64,9 @@ void IntAllEqualNode::postConstraint() {
           staticInputVarNode(1).constraintVarId(),
           reifiedViolationNode()->constraintVarId());
     }
-    return constraintSolver().int_eq(
-        staticInputVarNode(0).constraintVarId(),
-        staticInputVarNode(1).constraintVarId(), shouldHold());
+    return constraintSolver().int_eq(staticInputVarNode(0).constraintVarId(),
+                                     staticInputVarNode(1).constraintVarId(),
+                                     shouldHold());
   }
   if (isReified()) {
     return constraintSolver().fzn_all_equal_int_reif(
@@ -75,8 +74,7 @@ void IntAllEqualNode::postConstraint() {
         reifiedViolationNode()->constraintVarId());
   }
   return constraintSolver().fzn_all_equal_int(
-      toConstraintVarIds(staticInputVarNodes()),
-      shouldHold());
+      toConstraintVarIds(staticInputVarNodes()), shouldHold());
 }
 
 void IntAllEqualNode::updateState() {
@@ -95,8 +93,7 @@ void IntAllEqualNode::updateState() {
       assert(std::ranges::all_of(
           staticInputVarNodes(), [&](const std::shared_ptr<VarNode>& vNode) {
             return vNode->isFixed() &&
-                   vNode->lowerBound() ==
-                       staticInputVarNode(0).lowerBound();
+                   vNode->lowerBound() == staticInputVarNode(0).lowerBound();
           }));
       setState(InvariantNodeState::SUBSUMED);
     }
@@ -133,8 +130,8 @@ void IntAllEqualNode::updateState() {
       if (_boundVal.has_value() && vNode->lowerBound() <= *_boundVal &&
           *_boundVal <= vNode->upperBound()) {
         vNode->tightenDomainType(vNode->constDomain()->isInterval()
-                                    ? DomainType::DOM_RANGE
-                                    : DomainType::DOM_DOMAIN);
+                                     ? DomainType::DOM_RANGE
+                                     : DomainType::DOM_DOMAIN);
       }
       setState(InvariantNodeState::SUBSUMED);
       return;
@@ -168,15 +165,15 @@ bool IntAllEqualNode::replace() {
                                       staticInputVarNode(0));
     } else {
       invariantGraph().addInvariantNode(std::make_shared<BoolNotNode>(
-          invariantGraph(), staticInputVarNode(0),
-          *reifiedViolationNode()));
+          invariantGraph(), staticInputVarNode(0), *reifiedViolationNode()));
     }
     return true;
   }
   if (!isReified() && shouldHold()) {
     assert(!_breaksCycle);
     for (size_t i = 1; i < staticInputVarNodes().size(); ++i) {
-      invariantGraph().replaceVarNode(staticInputVarNode(i), staticInputVarNode(0));
+      invariantGraph().replaceVarNode(staticInputVarNode(i),
+                                      staticInputVarNode(0));
     }
     return true;
   }
@@ -185,8 +182,8 @@ bool IntAllEqualNode::replace() {
   assert(!isReified());
   assert(!shouldHold());
   invariantGraph().addInvariantNode(std::make_shared<IntRelNode>(
-      invariantGraph(), staticInputVarNode(0),
-      RelationType::REL_TYPE_NE, *staticInputVarNodes().back()));
+      invariantGraph(), staticInputVarNode(0), RelationType::REL_TYPE_NE,
+      *staticInputVarNodes().back()));
   return true;
 }
 

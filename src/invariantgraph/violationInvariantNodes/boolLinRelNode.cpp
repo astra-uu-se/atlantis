@@ -73,14 +73,12 @@ void BoolLinRelNode::postConstraint() {
   InvariantNode::postConstraint();
   if (isReified()) {
     constraintSolver().bool_lin_reif(
-        _coeffs,
-        toConstraintVarIds(staticInputVarNodes()),
-        _relType, _rhs, reifiedViolationNode()->constraintVarId());
+        _coeffs, toConstraintVarIds(staticInputVarNodes()), _relType, _rhs,
+        reifiedViolationNode()->constraintVarId());
   } else {
-    constraintSolver().bool_lin(
-        _coeffs,
-        toConstraintVarIds(staticInputVarNodes()),
-        _relType, _rhs, shouldHold());
+    constraintSolver().bool_lin(_coeffs,
+                                toConstraintVarIds(staticInputVarNodes()),
+                                _relType, _rhs, shouldHold());
   }
 }
 

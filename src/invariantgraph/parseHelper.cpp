@@ -26,16 +26,14 @@
 namespace atlantis::invariantgraph {
 
 std::vector<std::shared_ptr<VarNode>>&& append(
-    std::vector<std::shared_ptr<VarNode>>&& vars,
-    VarNode& fst, VarNode& snd) {
+    std::vector<std::shared_ptr<VarNode>>&& vars, VarNode& fst, VarNode& snd) {
   vars.emplace_back(fst.ptr());
   vars.emplace_back(snd.ptr());
   return std::move(vars);
 }
 
 std::vector<std::shared_ptr<VarNode>>&& append(
-    std::vector<std::shared_ptr<VarNode>>&& vars,
-    VarNode& var) {
+    std::vector<std::shared_ptr<VarNode>>&& vars, VarNode& var) {
   vars.emplace_back(var.ptr());
   return std::move(vars);
 }
@@ -98,13 +96,10 @@ static std::vector<std::pair<size_t, Int>> allDifferent(
     for (size_t p = fixed.size() - 1; p < fixed.size(); ++p) {
       const auto& [index, value] = fixed.at(p);
       for (size_t j = 0; j < index; j++) {
-        const bool wasConstant =
-            inputVarNodes[j]->isFixed();
+        const bool wasConstant = inputVarNodes[j]->isFixed();
         inputVarNodes[j]->removeValue(value);
-        if (!wasConstant &&
-            inputVarNodes[j]->isFixed()) {
-          fixed.emplace_back(j,
-                             inputVarNodes[j]->val());
+        if (!wasConstant && inputVarNodes[j]->isFixed()) {
+          fixed.emplace_back(j, inputVarNodes[j]->val());
         }
       }
     }
@@ -213,8 +208,7 @@ gccUpdateState(const std::vector<std::shared_ptr<VarNode>>& inputs,
     bool domainIntersectsCover = false;
     for (size_t coverIndex = 0; coverIndex < cover.size(); ++coverIndex) {
       if (inputs[inputIndex]->isFixed()) {
-        if (inputs[inputIndex]->lowerBound() ==
-            cover[coverIndex]) {
+        if (inputs[inputIndex]->lowerBound() == cover[coverIndex]) {
           ++offsets[coverIndex];
         }
         shouldBeRemoved[inputIndex] = true;
@@ -496,8 +490,7 @@ gccUpdateState(const std::vector<std::shared_ptr<VarNode>>& inputs,
     bool domainIntersectsCover = false;
     for (size_t coverIndex = 0; coverIndex < cover.size(); ++coverIndex) {
       if (inputs[inputIndex]->isFixed()) {
-        if (inputs[inputIndex]->lowerBound() ==
-            cover[coverIndex]) {
+        if (inputs[inputIndex]->lowerBound() == cover[coverIndex]) {
           --lowerBounds[coverIndex];
           --upperBounds[coverIndex];
         }
@@ -611,15 +604,12 @@ Int linearLb(const std::vector<Int>& coeffs,
       continue;
     }
     if (vars[i]->isIntVar()) {
-      const Int a = overflow::saturatingMul(
-          coeffs[i], vars[i]->lowerBound());
-      const Int b = overflow::saturatingMul(
-          coeffs[i], vars[i]->upperBound());
+      const Int a = overflow::saturatingMul(coeffs[i], vars[i]->lowerBound());
+      const Int b = overflow::saturatingMul(coeffs[i], vars[i]->upperBound());
       lb = overflow::saturatingAdd(lb, std::min(a, b));
     } else {
-      if (coeffs[i] > 0
-              ? !vars[i]->inDomain(bool{false})
-              : vars[i]->inDomain(bool{true})) {
+      if (coeffs[i] > 0 ? !vars[i]->inDomain(bool{false})
+                        : vars[i]->inDomain(bool{true})) {
         lb = overflow::saturatingAdd(lb, coeffs[i]);
       }
     }
@@ -637,15 +627,12 @@ Int linearUb(const std::vector<Int>& coeffs,
       continue;
     }
     if (vars[i]->isIntVar()) {
-      const Int a = overflow::saturatingMul(
-          coeffs[i], vars[i]->lowerBound());
-      const Int b = overflow::saturatingMul(
-          coeffs[i], vars[i]->upperBound());
+      const Int a = overflow::saturatingMul(coeffs[i], vars[i]->lowerBound());
+      const Int b = overflow::saturatingMul(coeffs[i], vars[i]->upperBound());
       ub = overflow::saturatingAdd(ub, std::max(a, b));
     } else {
-      if (coeffs[i] < 0
-              ? !vars[i]->inDomain(bool{false})
-              : vars[i]->inDomain(bool{true})) {
+      if (coeffs[i] < 0 ? !vars[i]->inDomain(bool{false})
+                        : vars[i]->inDomain(bool{true})) {
         ub = overflow::saturatingAdd(ub, coeffs[i]);
       }
     }

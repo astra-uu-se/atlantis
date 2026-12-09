@@ -49,11 +49,10 @@ void ArrayVarElement2dNode::init() {
                              [&](const std::shared_ptr<VarNode>& vNode) {
                                return vNode->isIntVar();
                              }));
-  assert(std::ranges::all_of(dynamicInputVarNodes(),
-                             [&](const std::shared_ptr<VarNode>& vNode) {
-                               return outputVarNode(0).isIntVar() ==
-                                      vNode->isIntVar();
-                             }));
+  assert(std::ranges::all_of(
+      dynamicInputVarNodes(), [&](const std::shared_ptr<VarNode>& vNode) {
+        return outputVarNode(0).isIntVar() == vNode->isIntVar();
+      }));
 }
 
 size_t ArrayVarElement2dNode::index(const Int row, const Int col,
@@ -83,19 +82,17 @@ void ArrayVarElement2dNode::postConstraint() {
   for (size_t r = 0; r < _numRows; ++r) {
     matrix[r].reserve(numCols());
     for (size_t c = 0; c < numCols(); ++c) {
-      matrix[r].emplace_back(
-          at(static_cast<Int>(r), static_cast<Int>(c), false).constraintVarId());
+      matrix[r].emplace_back(at(static_cast<Int>(r), static_cast<Int>(c), false)
+                                 .constraintVarId());
     }
   }
   if (outputVarNode(0).isIntVar()) {
     constraintSolver().array_var_int_element2d(
-        rowIdx().constraintVarId(),
-        colIdx().constraintVarId(), matrix,
+        rowIdx().constraintVarId(), colIdx().constraintVarId(), matrix,
         outputVarNode(0).constraintVarId(), _rowOffset, _colOffset);
   } else {
     constraintSolver().array_var_bool_element2d(
-        rowIdx().constraintVarId(),
-        colIdx().constraintVarId(), matrix,
+        rowIdx().constraintVarId(), colIdx().constraintVarId(), matrix,
         outputVarNode(0).constraintVarId(), _rowOffset, _colOffset);
   }
 }
@@ -215,8 +212,7 @@ bool ArrayVarElement2dNode::constrainsOutput(const VarNode&) const {
         break;
       }
       for (auto valIter = at(r, c, false).constDomain()->begin();
-           valIter != at(r, c, false).constDomain()->end();
-           ++valIter) {
+           valIter != at(r, c, false).constDomain()->end(); ++valIter) {
         values.emplace_back(*valIter);
       }
     }
@@ -228,11 +224,10 @@ bool ArrayVarElement2dNode::constrainsOutput(const VarNode&) const {
 void ArrayVarElement2dNode::registerOutputVars(propagation::SolverBase& solver,
                                                SolverMapping& mapping) const {
   makeSolverVar(outputVarNode(0), solver, mapping);
-  assert(std::ranges::all_of(outputVarNodes(),
-                             [&](const std::shared_ptr<VarNode>& vNode) {
-                               return mapping.solverId(vNode) !=
-                                      propagation::NULL_ID;
-                             }));
+  assert(std::ranges::all_of(
+      outputVarNodes(), [&](const std::shared_ptr<VarNode>& vNode) {
+        return mapping.solverId(vNode) != propagation::NULL_ID;
+      }));
 }
 
 bool ArrayVarElement2dNode::canBeReplaced() const {
@@ -243,9 +238,8 @@ bool ArrayVarElement2dNode::canBeReplaced() const {
     return true;
   }
   const bool allFixed = std::ranges::all_of(
-      dynamicInputVarNodes(), [&](const std::shared_ptr<VarNode>& vNode) {
-        return vNode->isFixed();
-      });
+      dynamicInputVarNodes(),
+      [&](const std::shared_ptr<VarNode>& vNode) { return vNode->isFixed(); });
   if (allFixed) {
     return true;
   }
@@ -266,10 +260,8 @@ bool ArrayVarElement2dNode::replace() {
   const bool rowNodeIsFixed = rowIdx().isFixed();
   const bool colNodeIsFixed = colIdx().isFixed();
   if (rowNodeIsFixed && colNodeIsFixed) {
-    const size_t i = index(rowIdx().lowerBound(),
-                           colIdx().lowerBound(), true);
-    invariantGraph().replaceVarNode(outputVarNode(0),
-                                    dynamicInputVarNode(i));
+    const size_t i = index(rowIdx().lowerBound(), colIdx().lowerBound(), true);
+    invariantGraph().replaceVarNode(outputVarNode(0), dynamicInputVarNode(i));
     return true;
   }
   const bool allSameVar = std::ranges::all_of(
@@ -277,36 +269,31 @@ bool ArrayVarElement2dNode::replace() {
         return vId == dynamicInputVarNodes().front();
       });
   if (allSameVar) {
-    const size_t i = index(rowIdx().lowerBound(),
-                           colIdx().lowerBound(), true);
-    invariantGraph().replaceVarNode(outputVarNode(0),
-                                    dynamicInputVarNode(i));
+    const size_t i = index(rowIdx().lowerBound(), colIdx().lowerBound(), true);
+    invariantGraph().replaceVarNode(outputVarNode(0), dynamicInputVarNode(i));
     for (const auto& vNode : std::array{rowIdx().ptr(), colIdx().ptr()}) {
       if (!vNode->isFixed()) {
-        vNode->tightenDomainType(
-            vNode->constDomain()->isInterval()
-                ? DomainType::DOM_RANGE
-                : DomainType::DOM_DOMAIN);
+        vNode->tightenDomainType(vNode->constDomain()->isInterval()
+                                     ? DomainType::DOM_RANGE
+                                     : DomainType::DOM_DOMAIN);
       }
     }
     return true;
   }
   const bool allFixed = std::ranges::all_of(
-      dynamicInputVarNodes(), [&](const std::shared_ptr<VarNode>& vNode) {
-        return vNode->isFixed();
-      });
+      dynamicInputVarNodes(),
+      [&](const std::shared_ptr<VarNode>& vNode) { return vNode->isFixed(); });
   if (rowNodeIsFixed) {
     if (allFixed) {
       std::vector<Int> colPars;
       assert(dynamicInputVarNodes().size() % _numRows == 0);
       colPars.reserve(numCols());
       for (size_t c = 0; c < numCols(); ++c) {
-        colPars.emplace_back(
-            at(0, static_cast<Int>(c), false).lowerBound());
+        colPars.emplace_back(at(0, static_cast<Int>(c), false).lowerBound());
       }
       invariantGraph().addInvariantNode(std::make_shared<ArrayElementNode>(
-          invariantGraph(), std::move(colPars), colIdx(),
-          outputVarNode(0), _colOffset));
+          invariantGraph(), std::move(colPars), colIdx(), outputVarNode(0),
+          _colOffset));
       return true;
     }
     std::vector<std::shared_ptr<VarNode>> colVars;
@@ -316,8 +303,8 @@ bool ArrayVarElement2dNode::replace() {
       colVars.emplace_back(at(0, static_cast<Int>(c), false).ptr());
     }
     invariantGraph().addInvariantNode(std::make_shared<ArrayVarElementNode>(
-        invariantGraph(), colIdx(), std::move(colVars),
-        outputVarNode(0), _colOffset));
+        invariantGraph(), colIdx(), std::move(colVars), outputVarNode(0),
+        _colOffset));
     return true;
   }
   if (colNodeIsFixed) {
@@ -328,8 +315,8 @@ bool ArrayVarElement2dNode::replace() {
         rowPars.emplace_back(at(static_cast<Int>(r), 0, false).lowerBound());
       }
       invariantGraph().addInvariantNode(std::make_shared<ArrayElementNode>(
-          invariantGraph(), std::move(rowPars), rowIdx(),
-          outputVarNode(0), _rowOffset));
+          invariantGraph(), std::move(rowPars), rowIdx(), outputVarNode(0),
+          _rowOffset));
       return true;
     }
     std::vector<std::shared_ptr<VarNode>> rowVars;
@@ -338,8 +325,8 @@ bool ArrayVarElement2dNode::replace() {
       rowVars.emplace_back(at(static_cast<Int>(r), 0, false).ptr());
     }
     invariantGraph().addInvariantNode(std::make_shared<ArrayVarElementNode>(
-        invariantGraph(), rowIdx(), std::move(rowVars),
-        outputVarNode(0), _rowOffset));
+        invariantGraph(), rowIdx(), std::move(rowVars), outputVarNode(0),
+        _rowOffset));
     return true;
   }
   assert(allFixed);
@@ -348,14 +335,12 @@ bool ArrayVarElement2dNode::replace() {
   for (size_t r = 0; r < _numRows; ++r) {
     for (size_t c = 0; c < numCols(); ++c) {
       parMatrix[r][c] =
-          at(static_cast<Int>(r), static_cast<Int>(c), false)
-              .lowerBound();
+          at(static_cast<Int>(r), static_cast<Int>(c), false).lowerBound();
     }
   }
   invariantGraph().addInvariantNode(std::make_shared<ArrayElement2dNode>(
       invariantGraph(), rowIdx(), colIdx(), std::move(parMatrix),
-      outputVarNode(0), _rowOffset, _colOffset,
-      outputVarNode(0).isIntVar()));
+      outputVarNode(0), _rowOffset, _colOffset, outputVarNode(0).isIntVar()));
   return true;
 }
 
@@ -374,9 +359,8 @@ void ArrayVarElement2dNode::registerNode(propagation::SolverBase& solver,
   assert(mapping.solverId(outputVarNode(0)) != propagation::NULL_ID);
   assert(mapping.solverId(outputVarNode(0)).isVar());
   solver.makeInvariant<propagation::Element2dVar>(
-      solver, mapping.solverId(outputVarNode(0)),
-      mapping.solverId(rowIdx()), mapping.solverId(colIdx()),
-      std::move(varMatrix), _rowOffset, _colOffset);
+      solver, mapping.solverId(outputVarNode(0)), mapping.solverId(rowIdx()),
+      mapping.solverId(colIdx()), std::move(varMatrix), _rowOffset, _colOffset);
 }
 
 std::string ArrayVarElement2dNode::dotLangIdentifier() const {

@@ -34,8 +34,7 @@ class IntCountNodeTestFixture : public NodeTestBase<CountNode> {
     Int occurrences = 0;
     for (const auto& var : inputVars) {
       occurrences +=
-          varNode(var).isFixed() && varNode(var).inDomain(needle) ? 1
-                                                                            : 0;
+          varNode(var).isFixed() && varNode(var).inDomain(needle) ? 1 : 0;
     }
     return occurrences;
   }

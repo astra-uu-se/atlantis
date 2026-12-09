@@ -169,15 +169,15 @@ TEST(ArrayVarElement2dNodeRegression, ReplaceHandlesReducedMatrixOffsets) {
   flat.reserve(10);
   for (Int r = 0; r < 2; ++r) {
     for (Int c = 0; c < 5; ++c) {
-      flat.emplace_back(graph->retrieveIntVarNode(r * 10 + c, r * 10 + c).ptr());
+      flat.emplace_back(
+          graph->retrieveIntVarNode(r * 10 + c, r * 10 + c).ptr());
     }
   }
 
   const auto invNode =
       graph->addInvariantNode(std::make_shared<ArrayVarElement2dNode>(
           *graph, rowIdx, colIdx, std::move(flat), output, 2, 1, 1));
-  const auto node =
-      std::dynamic_pointer_cast<ArrayVarElement2dNode>(invNode);
+  const auto node = std::dynamic_pointer_cast<ArrayVarElement2dNode>(invNode);
 
   node->updateState();
   EXPECT_TRUE(node->canBeReplaced());
@@ -203,8 +203,7 @@ TEST(ArrayVarElement2dNodeRegression, ReplaceUniformInputMatrix) {
   const auto invId =
       graph->addInvariantNode(std::make_shared<ArrayVarElement2dNode>(
           *graph, rowIdx, colIdx, std::move(varMatrix), output, 0, 0));
-  const auto& node =
-      std::dynamic_pointer_cast<ArrayVarElement2dNode>(invId);
+  const auto& node = std::dynamic_pointer_cast<ArrayVarElement2dNode>(invId);
   EXPECT_TRUE(node->canBeReplaced());
   EXPECT_EQ(node->state(), InvariantNodeState::ACTIVE);
   graph->close();

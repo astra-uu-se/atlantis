@@ -52,8 +52,7 @@ CountRelNode::CountRelNode(InvariantGraph& graph, VarNode& amount,
                            const RelationType relationType,
                            std::vector<std::shared_ptr<VarNode>>&& vars,
                            const Int needle, const bool shouldHold)
-    : InvariantNode(graph, {}, append(std::move(vars), amount),
-                             shouldHold),
+    : InvariantNode(graph, {}, append(std::move(vars), amount), shouldHold),
       _fixedNeedle(needle),
       _fixedBound(std::nullopt),
       _relType(relationType) {}
@@ -62,8 +61,7 @@ CountRelNode::CountRelNode(InvariantGraph& graph, const Int amount,
                            const RelationType relationType,
                            std::vector<std::shared_ptr<VarNode>>&& vars,
                            VarNode& needle, const bool shouldHold)
-    : InvariantNode(graph, {}, append(std::move(vars), needle),
-                             shouldHold),
+    : InvariantNode(graph, {}, append(std::move(vars), needle), shouldHold),
       _fixedNeedle(std::nullopt),
       _fixedBound(amount),
       _relType(relationType) {}
@@ -72,9 +70,8 @@ CountRelNode::CountRelNode(InvariantGraph& graph, VarNode& amount,
                            const RelationType relationType,
                            std::vector<std::shared_ptr<VarNode>>&& vars,
                            VarNode& needle, const bool shouldHold)
-    : InvariantNode(graph, {},
-                             append(append(std::move(vars), needle), amount),
-                             shouldHold),
+    : InvariantNode(graph, {}, append(append(std::move(vars), needle), amount),
+                    shouldHold),
       _fixedNeedle(std::nullopt),
       _fixedBound(std::nullopt),
       _relType(relationType) {}
@@ -92,8 +89,7 @@ CountRelNode::CountRelNode(InvariantGraph& graph, VarNode& amount,
                            const RelationType relationType,
                            std::vector<std::shared_ptr<VarNode>>&& vars,
                            const Int needle, VarNode& reified)
-    : InvariantNode(graph, {}, append(std::move(vars), amount),
-                             reified),
+    : InvariantNode(graph, {}, append(std::move(vars), amount), reified),
       _fixedNeedle(needle),
       _fixedBound(std::nullopt),
       _relType(relationType) {}
@@ -102,8 +98,7 @@ CountRelNode::CountRelNode(InvariantGraph& graph, const Int amount,
                            const RelationType relationType,
                            std::vector<std::shared_ptr<VarNode>>&& vars,
                            VarNode& needle, VarNode& reified)
-    : InvariantNode(graph, {}, append(std::move(vars), needle),
-                             reified),
+    : InvariantNode(graph, {}, append(std::move(vars), needle), reified),
       _fixedNeedle(std::nullopt),
       _fixedBound(amount),
       _relType(relationType) {}
@@ -112,8 +107,8 @@ CountRelNode::CountRelNode(InvariantGraph& graph, VarNode& amount,
                            const RelationType relationType,
                            std::vector<std::shared_ptr<VarNode>>&& vars,
                            VarNode& needle, VarNode& reified)
-    : InvariantNode(
-          graph, {}, append(append(std::move(vars), needle), amount), reified),
+    : InvariantNode(graph, {}, append(append(std::move(vars), needle), amount),
+                    reified),
       _fixedNeedle(std::nullopt),
       _fixedBound(std::nullopt),
       _relType(relationType) {}
@@ -144,37 +139,34 @@ void CountRelNode::postConstraint() {
             reifiedViolationNode()->constraintVarId());
       }
       return constraintSolver().fzn_count_reif(
-          bound()->constraintVarId(), _relType, inputs,
-          *_fixedNeedle, reifiedViolationNode()->constraintVarId());
+          bound()->constraintVarId(), _relType, inputs, *_fixedNeedle,
+          reifiedViolationNode()->constraintVarId());
     }
     if (_fixedBound.has_value()) {
       return constraintSolver().fzn_count_reif(
-          *_fixedBound, _relType, inputs,
-          needle()->constraintVarId(),
+          *_fixedBound, _relType, inputs, needle()->constraintVarId(),
           reifiedViolationNode()->constraintVarId());
     }
     return constraintSolver().fzn_count_reif(
         bound()->constraintVarId(), _relType, inputs,
-        needle()->constraintVarId(),
-        reifiedViolationNode()->constraintVarId());
+        needle()->constraintVarId(), reifiedViolationNode()->constraintVarId());
   }
   if (_fixedNeedle.has_value()) {
     if (_fixedBound.has_value()) {
       return constraintSolver().fzn_count(*_fixedBound, _relType, inputs,
                                           *_fixedNeedle, shouldHold());
     }
-    return constraintSolver().fzn_count(bound()->constraintVarId(),
-                                        _relType, inputs, *_fixedNeedle,
-                                        shouldHold());
+    return constraintSolver().fzn_count(bound()->constraintVarId(), _relType,
+                                        inputs, *_fixedNeedle, shouldHold());
   }
   if (_fixedBound.has_value()) {
-    return constraintSolver().fzn_count(
-        *_fixedBound, _relType, inputs,
-        needle()->constraintVarId(), shouldHold());
+    return constraintSolver().fzn_count(*_fixedBound, _relType, inputs,
+                                        needle()->constraintVarId(),
+                                        shouldHold());
   }
-  return constraintSolver().fzn_count(
-      bound()->constraintVarId(), _relType, inputs,
-      needle()->constraintVarId(), shouldHold());
+  return constraintSolver().fzn_count(bound()->constraintVarId(), _relType,
+                                      inputs, needle()->constraintVarId(),
+                                      shouldHold());
 }
 
 void CountRelNode::updateState() {
@@ -225,12 +217,10 @@ void CountRelNode::updateState() {
     setState(InvariantNodeState::SUBSUMED);
   }
 
-  const Int needleLb = _fixedNeedle.has_value()
-                           ? *_fixedNeedle
-                           : needle()->lowerBound();
-  const Int needleUb = _fixedNeedle.has_value()
-                           ? *_fixedNeedle
-                           : needle()->upperBound();
+  const Int needleLb =
+      _fixedNeedle.has_value() ? *_fixedNeedle : needle()->lowerBound();
+  const Int needleUb =
+      _fixedNeedle.has_value() ? *_fixedNeedle : needle()->upperBound();
 
   std::vector<std::pair<Int, Int>> domIntervals(numInputVars());
   for (size_t i = 0; i < numInputVars(); ++i) {
@@ -244,12 +234,10 @@ void CountRelNode::updateState() {
   const Int actualLb = _boundOffset;
   const Int actualUb = _boundOffset + maxOverlaps(domIntervals);
 
-  const Int boundLb = _fixedBound.has_value()
-                          ? *_fixedBound
-                          : bound()->lowerBound();
-  const Int boundUb = _fixedBound.has_value()
-                          ? *_fixedBound
-                          : bound()->upperBound();
+  const Int boundLb =
+      _fixedBound.has_value() ? *_fixedBound : bound()->lowerBound();
+  const Int boundUb =
+      _fixedBound.has_value() ? *_fixedBound : bound()->upperBound();
 
   assert(actualLb < actualUb || numInputVars() == 0);
   if (_relType == RelationType::REL_TYPE_EQ) {
@@ -368,8 +356,8 @@ void CountRelNode::registerNode(propagation::SolverBase& solver,
   }
   if (!_fixedBound.has_value()) {
     makeSolverIntRelation(solver, mapping.solverId(bound()), _relType,
-                          mapping.intermediateId(ptr()), violationVarId(mapping),
-                          shouldHold());
+                          mapping.intermediateId(ptr()),
+                          violationVarId(mapping), shouldHold());
   }
 }
 

@@ -46,12 +46,8 @@ void BoolLinLeImplicitNode::registerNode(propagation::SolverBase&,
   assert(!mapping.hasNeighborhood(ptr()));
   Int sum = 0;
   for (size_t i = 0; i < outputVarNodes().size(); ++i) {
-    const Int v1 =
-        _coeffs[i] *
-        outputVarNodes()[i]->lowerBound();
-    const Int v2 =
-        _coeffs[i] *
-        outputVarNodes()[i]->upperBound();
+    const Int v1 = _coeffs[i] * outputVarNodes()[i]->lowerBound();
+    const Int v2 = _coeffs[i] * outputVarNodes()[i]->upperBound();
     sum += std::max(v1, v2);
   }
   if (sum <= _bound) {

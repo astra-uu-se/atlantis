@@ -26,13 +26,14 @@ class CountNodeTestFixture : public NodeTestBase<CountImplicitNode> {
       }
     }
 
-    createImplicitConstraintNode(*_invariantGraph, varNodes(inputVars),
-                                 needle, amount);
+    createImplicitConstraintNode(*_invariantGraph, varNodes(inputVars), needle,
+                                 amount);
   }
 };
 
 TEST_P(CountNodeTestFixture, construction) {
-  EXPECT_THAT(invNode().outputVarNodes(), ::testing::ContainerEq(varNodes(inputVars)));
+  EXPECT_THAT(invNode().outputVarNodes(),
+              ::testing::ContainerEq(varNodes(inputVars)));
 }
 
 TEST_P(CountNodeTestFixture, application) {

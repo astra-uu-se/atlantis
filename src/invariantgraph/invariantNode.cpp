@@ -10,8 +10,9 @@
 
 namespace atlantis::invariantgraph {
 
-static std::vector<std::shared_ptr<VarNode>> combine(const std::shared_ptr<VarNode>& reified,
-                                      std::vector<std::shared_ptr<VarNode>>&& outputs) {
+static std::vector<std::shared_ptr<VarNode>> combine(
+    const std::shared_ptr<VarNode>& reified,
+    std::vector<std::shared_ptr<VarNode>>&& outputs) {
   if (reified == nullptr) {
     return std::move(outputs);
   }
@@ -19,22 +20,19 @@ static std::vector<std::shared_ptr<VarNode>> combine(const std::shared_ptr<VarNo
   return std::move(outputs);
 }
 
-InvariantNode::InvariantNode(InvariantGraph& graph,
-                             std::vector<std::shared_ptr<VarNode>>&& outputs,
-                             std::vector<std::shared_ptr<VarNode>>&& staticInputs,
-                             std::vector<std::shared_ptr<VarNode>>&& dynamicInputs,
-                             const std::shared_ptr<VarNode>& reifiedViolation,
-                             const bool shouldHold) :
-enable_shared_from_this<InvariantNode>(),
-_invariantGraph(graph),
-_isReified(reifiedViolation != nullptr),
-_shouldHold(shouldHold),
-_outputVarNodes(combine(reifiedViolation, std::move(outputs))),
-_staticInputVarNodes(std::move(staticInputs)),
-_dynamicInputVarNodes(std::move(dynamicInputs))
- {
-  assert((!InvariantNode::isReified() &&
-          reifiedViolation == nullptr) ||
+InvariantNode::InvariantNode(
+    InvariantGraph& graph, std::vector<std::shared_ptr<VarNode>>&& outputs,
+    std::vector<std::shared_ptr<VarNode>>&& staticInputs,
+    std::vector<std::shared_ptr<VarNode>>&& dynamicInputs,
+    const std::shared_ptr<VarNode>& reifiedViolation, const bool shouldHold)
+    : enable_shared_from_this<InvariantNode>(),
+      _invariantGraph(graph),
+      _isReified(reifiedViolation != nullptr),
+      _shouldHold(shouldHold),
+      _outputVarNodes(combine(reifiedViolation, std::move(outputs))),
+      _staticInputVarNodes(std::move(staticInputs)),
+      _dynamicInputVarNodes(std::move(dynamicInputs)) {
+  assert((!InvariantNode::isReified() && reifiedViolation == nullptr) ||
          (reifiedViolation != nullptr &&
           InvariantNode::outputVarNodes().front() == reifiedViolation));
 }
@@ -62,38 +60,36 @@ void InvariantNode::updateReified() {
  * be an invariant, a soft constraint (which defines a violation), or a view.
  */
 InvariantNode::InvariantNode(
-    InvariantGraph& graph,
-    std::vector<std::shared_ptr<VarNode>>&& outputIds,
+    InvariantGraph& graph, std::vector<std::shared_ptr<VarNode>>&& outputIds,
     std::vector<std::shared_ptr<VarNode>>&& staticInputIds,
     std::vector<std::shared_ptr<VarNode>>&& dynamicInputIds)
-    : InvariantNode(graph, std::move(outputIds), std::move(staticInputIds), std::move(dynamicInputIds), nullptr, true) {}
+    : InvariantNode(graph, std::move(outputIds), std::move(staticInputIds),
+                    std::move(dynamicInputIds), nullptr, true) {}
 
 InvariantNode::InvariantNode(
     InvariantGraph& graph, std::vector<std::shared_ptr<VarNode>>&& outputs,
-    std::vector<std::shared_ptr<VarNode>>&& staticInputs, VarNode& reifiedViolation)
-    : InvariantNode(graph, std::move(outputs),
-                             std::move(staticInputs), {}, reifiedViolation.ptr(),
-                             true) {}
+    std::vector<std::shared_ptr<VarNode>>&& staticInputs,
+    VarNode& reifiedViolation)
+    : InvariantNode(graph, std::move(outputs), std::move(staticInputs), {},
+                    reifiedViolation.ptr(), true) {}
 
 InvariantNode::InvariantNode(
     InvariantGraph& graph, std::vector<std::shared_ptr<VarNode>>&& staticInputs,
     VarNode& reifiedViolation)
     : InvariantNode(graph, {}, std::move(staticInputs), {},
-                             reifiedViolation.ptr(), true) {}
+                    reifiedViolation.ptr(), true) {}
 
 InvariantNode::InvariantNode(
     InvariantGraph& graph, std::vector<std::shared_ptr<VarNode>>&& outputs,
-    std::vector<std::shared_ptr<VarNode>>&& staticInputs,
-    const bool shouldHold)
-    : InvariantNode(graph, std::move(outputs),
-                             std::move(staticInputs), {}, nullptr,
-                             shouldHold) {}
+    std::vector<std::shared_ptr<VarNode>>&& staticInputs, const bool shouldHold)
+    : InvariantNode(graph, std::move(outputs), std::move(staticInputs), {},
+                    nullptr, shouldHold) {}
 
 InvariantNode::InvariantNode(
     InvariantGraph& graph, std::vector<std::shared_ptr<VarNode>>&& staticInputs,
     const bool shouldHold)
-    : InvariantNode(graph, {}, std::move(staticInputs), {},
-                             nullptr, shouldHold) {}
+    : InvariantNode(graph, {}, std::move(staticInputs), {}, nullptr,
+                    shouldHold) {}
 
 VarNode& InvariantNode::outputVarNode(const size_t i) const {
   assert(i < _outputVarNodes.size());
@@ -107,7 +103,6 @@ VarNode& InvariantNode::dynamicInputVarNode(const size_t i) const {
   assert(i < _dynamicInputVarNodes.size());
   return *_dynamicInputVarNodes[i];
 }
-
 
 std::shared_ptr<const InvariantNode> InvariantNode::ptr() const {
   return shared_from_this();
@@ -133,9 +128,7 @@ const ConstraintSolver& InvariantNode::constraintSolver() const {
   return _invariantGraph.constraintSolverConst();
 }
 
-void InvariantNode::postConstraint() {
-  updateReified();
-}
+void InvariantNode::postConstraint() { updateReified(); }
 
 void InvariantNode::fixReified(const bool shouldHold) {
   if (isReified()) {
@@ -171,11 +164,11 @@ propagation::VarViewId InvariantNode::registerViolation(
   return registerViolation(0, solver, mapping);
 }
 
-bool InvariantNode::isViolationInvariant() const { return outputVarNodes().empty(); }
-
-void InvariantNode::updateState() {
-  updateReified();
+bool InvariantNode::isViolationInvariant() const {
+  return outputVarNodes().empty();
 }
+
+void InvariantNode::updateState() { updateReified(); }
 
 bool InvariantNode::constrainsOutput(const VarNode&) const {
   if (!isViolationInvariant()) {
@@ -253,7 +246,8 @@ propagation::VarViewId InvariantNode::setViolationVarId(
 }
 
 std::shared_ptr<VarNode> InvariantNode::reifiedViolationNode() {
-  return isReified() ? outputVarNodes().front() : std::shared_ptr<VarNode>{nullptr};
+  return isReified() ? outputVarNodes().front()
+                     : std::shared_ptr<VarNode>{nullptr};
 }
 
 void InvariantNode::eraseStaticInputVarNode(const size_t index) {
@@ -287,9 +281,8 @@ void InvariantNode::deactivate() {
   setState(InvariantNodeState::SUBSUMED);
 }
 
-void InvariantNode::replaceDefinedVar(
-    VarNode& oldOutputVarNode,
-    VarNode& newOutputVarNode) {
+void InvariantNode::replaceDefinedVar(VarNode& oldOutputVarNode,
+                                      VarNode& newOutputVarNode) {
   // Replace all occurrences:
   for (auto& _outputVarNodeId : _outputVarNodes) {
     if (_outputVarNodeId.get() == &oldOutputVarNode) {
@@ -462,15 +455,23 @@ InvariantNode::splitOutputVarNodes() {
       }
       if (_outputVarNodes[i]->isFixed()) {
         if (_outputVarNodes[i]->isIntVar()) {
-          _outputVarNodes[j] = _invariantGraph.retrieveIntVarNode(
-              _outputVarNodes[i]->lowerBound(), true).ptr();
+          _outputVarNodes[j] =
+              _invariantGraph
+                  .retrieveIntVarNode(_outputVarNodes[i]->lowerBound(), true)
+                  .ptr();
         } else {
-          _outputVarNodes[j] = _invariantGraph.retrieveBoolVarNode(
-              _outputVarNodes[i]->inDomain(bool{true}), true).ptr();
+          _outputVarNodes[j] =
+              _invariantGraph
+                  .retrieveBoolVarNode(_outputVarNodes[i]->inDomain(bool{true}),
+                                       true)
+                  .ptr();
         }
       } else if (_outputVarNodes[i]->isIntVar()) {
-        _outputVarNodes[j] = _invariantGraph.retrieveIntVarNode(
-            _outputVarNodes[i]->domain(), _outputVarNodes[i]->domainType()).ptr();
+        _outputVarNodes[j] =
+            _invariantGraph
+                .retrieveIntVarNode(_outputVarNodes[i]->domain(),
+                                    _outputVarNodes[i]->domainType())
+                .ptr();
       } else {
         _outputVarNodes[j] = _invariantGraph.retrieveBoolVarNode().ptr();
       }
@@ -486,11 +487,10 @@ propagation::VarViewId InvariantNode::makeSolverVar(
     propagation::SolverBase& solver, SolverMapping& mapping) {
   if (mapping.solverId(varNode) == propagation::NULL_ID) {
     mapping.setSolverId(
-        varNode,
-        solver.makeIntVar(
-            std::max(varNode.lowerBound(),
-                     std::min(varNode.upperBound(), initialValue)),
-            varNode.lowerBound(), varNode.upperBound()));
+        varNode, solver.makeIntVar(
+                     std::max(varNode.lowerBound(),
+                              std::min(varNode.upperBound(), initialValue)),
+                     varNode.lowerBound(), varNode.upperBound()));
   }
   return mapping.solverId(varNode);
 }

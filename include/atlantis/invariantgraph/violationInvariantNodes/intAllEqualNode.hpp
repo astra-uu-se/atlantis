@@ -17,10 +17,12 @@ class IntAllEqualNode : public InvariantNode {
   explicit IntAllEqualNode(InvariantGraph& graph, VarNode& a, VarNode& b,
                            bool shouldHold = true, bool breaksCycle = false);
 
-  explicit IntAllEqualNode(InvariantGraph& graph, std::vector<std::shared_ptr<VarNode>>&& vars,
+  explicit IntAllEqualNode(InvariantGraph& graph,
+                           std::vector<std::shared_ptr<VarNode>>&& vars,
                            VarNode& r, bool breaksCycle = false);
 
-  explicit IntAllEqualNode(InvariantGraph& graph, std::vector<std::shared_ptr<VarNode>>&& vars,
+  explicit IntAllEqualNode(InvariantGraph& graph,
+                           std::vector<std::shared_ptr<VarNode>>&& vars,
                            bool shouldHold = true, bool breaksCycle = false);
 
   void init() override;

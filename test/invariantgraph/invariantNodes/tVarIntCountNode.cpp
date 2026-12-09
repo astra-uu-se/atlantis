@@ -37,13 +37,10 @@ class VarIntCountNodeTestFixture : public NodeTestBase<CountNode> {
     const Int needleVal = varNode(needleVar).lowerBound();
     Int occurrences = 0;
     for (const auto& var : inputVars) {
-      EXPECT_TRUE(varNode(var).isFixed() ||
-                  !varNode(var).inDomain(needleVal));
+      EXPECT_TRUE(varNode(var).isFixed() || !varNode(var).inDomain(needleVal));
 
       occurrences +=
-          varNode(var).isFixed() && varNode(var).inDomain(needleVal)
-              ? 1
-              : 0;
+          varNode(var).isFixed() && varNode(var).inDomain(needleVal) ? 1 : 0;
     }
     return occurrences;
   }

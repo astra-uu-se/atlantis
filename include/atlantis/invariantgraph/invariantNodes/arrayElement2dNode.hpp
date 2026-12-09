@@ -12,9 +12,8 @@ class ArrayElement2dNode : public InvariantNode {
 
  public:
   ArrayElement2dNode(InvariantGraph& graph, VarNode& rowIdx, VarNode& colIdx,
-                     std::vector<std::vector<Int>>&& parMatrix,
-                     VarNode& output, Int rowOffset, Int colOffset,
-                     bool isIntMatrix = true);
+                     std::vector<std::vector<Int>>&& parMatrix, VarNode& output,
+                     Int rowOffset, Int colOffset, bool isIntMatrix = true);
 
   ArrayElement2dNode(InvariantGraph& graph, VarNode& rowIdx, VarNode& colIdx,
                      const std::vector<std::vector<bool>>& parMatrix,
@@ -26,7 +25,8 @@ class ArrayElement2dNode : public InvariantNode {
 
   void updateState() override;
 
-  [[nodiscard]] bool constrainsOutput(const VarNode& outputVarNode) const override;
+  [[nodiscard]] bool constrainsOutput(
+      const VarNode& outputVarNode) const override;
 
   [[nodiscard]] bool canBeReplaced() const override;
 

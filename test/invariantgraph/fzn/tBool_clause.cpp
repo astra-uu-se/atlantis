@@ -104,7 +104,8 @@ class bool_clauseTest : public FznTestBase {
         continue;
       }
       const auto& vNode = varNodeConst(input);
-      const auto& defInv = std::dynamic_pointer_cast<const BoolNotNode>(vNode.outputOf());
+      const auto& defInv =
+          std::dynamic_pointer_cast<const BoolNotNode>(vNode.outputOf());
       if (defInv != nullptr) {
         try {
           const auto& source = defInv->staticInputVarNodes().front();

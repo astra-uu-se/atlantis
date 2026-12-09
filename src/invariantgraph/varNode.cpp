@@ -20,8 +20,7 @@
 namespace atlantis::invariantgraph {
 class InvariantNode;
 
-VarNode::VarNode(const std::string& identifier,
-                 const bool isIntVar,
+VarNode::VarNode(const std::string& identifier, const bool isIntVar,
                  const std::shared_ptr<SearchDomain>& domain,
                  const ConstraintVarId constraintVarId,
                  const DomainType domainType)
@@ -33,15 +32,13 @@ VarNode::VarNode(const std::string& identifier,
   assert(_domain != nullptr);
 }
 
-std::shared_ptr<VarNode> VarNode::ptr() {
-  return shared_from_this();
-}
+std::shared_ptr<VarNode> VarNode::ptr() { return shared_from_this(); }
 std::shared_ptr<const VarNode> VarNode::ptr() const {
   return shared_from_this();
 }
 
-VarNode::VarNode(const std::string& identifier,
-                 const bool isIntVar, const ConstraintVarId constraintVarId,
+VarNode::VarNode(const std::string& identifier, const bool isIntVar,
+                 const ConstraintVarId constraintVarId,
                  const DomainType domainType)
     : _domainType(domainType),
       _isIntVar(isIntVar),
@@ -51,8 +48,7 @@ VarNode::VarNode(const std::string& identifier,
   assert(!isIntVar);
 }
 
-VarNode::VarNode(const bool isIntVar,
-                 const ConstraintVarId constraintVarId,
+VarNode::VarNode(const bool isIntVar, const ConstraintVarId constraintVarId,
                  const DomainType domainType)
     : _domainType(domainType),
       _isIntVar(isIntVar),
@@ -149,13 +145,13 @@ propagation::VarViewId VarNode::postDomainConstraint(
       return propagation::VAR_VIEW_NULL_ID;
     }
     if (inDomain(bool{true})) {
-      mapping.setDomainViolationId(
-          ptr(), solver.makeIntView<propagation::EqualConst>(
-                           solver, mapping.solverId(ptr()), 0));
+      mapping.setDomainViolationId(ptr(),
+                                   solver.makeIntView<propagation::EqualConst>(
+                                       solver, mapping.solverId(ptr()), 0));
     } else {
       mapping.setDomainViolationId(
           ptr(), solver.makeIntView<propagation::NotEqualConst>(
-                           solver, mapping.solverId(ptr()), 0));
+                     solver, mapping.solverId(ptr()), 0));
     }
     return mapping.domainViolationId(ptr());
   }
@@ -166,7 +162,7 @@ propagation::VarViewId VarNode::postDomainConstraint(
     }
     mapping.setDomainViolationId(
         ptr(), solver.makeIntView<propagation::EqualConst>(
-                         solver, mapping.solverId(ptr()), lowerBound()));
+                   solver, mapping.solverId(ptr()), lowerBound()));
     return mapping.domainViolationId(ptr());
   }
 
@@ -176,7 +172,7 @@ propagation::VarViewId VarNode::postDomainConstraint(
     }
     mapping.setDomainViolationId(
         ptr(), solver.makeIntView<propagation::GreaterEqualConst>(
-                         solver, mapping.solverId(ptr()), lowerBound()));
+                   solver, mapping.solverId(ptr()), lowerBound()));
     return mapping.domainViolationId(ptr());
   }
 
@@ -186,7 +182,7 @@ propagation::VarViewId VarNode::postDomainConstraint(
     }
     mapping.setDomainViolationId(
         ptr(), solver.makeIntView<propagation::LessEqualConst>(
-                         solver, mapping.solverId(ptr()), upperBound()));
+                   solver, mapping.solverId(ptr()), upperBound()));
     return mapping.domainViolationId(ptr());
   }
 
@@ -224,14 +220,12 @@ propagation::VarViewId VarNode::postDomainConstraint(
   // domain.size() - 1 = number of "holes" in the domain:
   if (domain.size() > 2 && interval < 1000) {
     mapping.setDomainViolationId(
-        ptr(),
-        solver.makeIntView<propagation::InSparseDomain>(
-            solver, mapping.solverId(ptr()), std::move(domain)));
+        ptr(), solver.makeIntView<propagation::InSparseDomain>(
+                   solver, mapping.solverId(ptr()), std::move(domain)));
   } else {
     mapping.setDomainViolationId(
-        ptr(),
-        solver.makeIntView<propagation::InDomain>(
-            solver, mapping.solverId(ptr()), std::move(domain)));
+        ptr(), solver.makeIntView<propagation::InDomain>(
+                   solver, mapping.solverId(ptr()), std::move(domain)));
   }
   return mapping.domainViolationId(ptr());
 }
@@ -383,11 +377,13 @@ std::vector<DomainEntry> VarNode::constrainedDomain(const Int lb,
 
 std::pair<Int, Int> VarNode::bounds() const { return _domain->bounds(); }
 
-const std::vector<std::shared_ptr<InvariantNode>>& VarNode::staticInputTo() const noexcept {
+const std::vector<std::shared_ptr<InvariantNode>>& VarNode::staticInputTo()
+    const noexcept {
   return _staticInputTo;
 }
 
-const std::vector<std::shared_ptr<InvariantNode>>& VarNode::dynamicInputTo() const noexcept {
+const std::vector<std::shared_ptr<InvariantNode>>& VarNode::dynamicInputTo()
+    const noexcept {
   return _dynamicInputTo;
 }
 
@@ -415,7 +411,8 @@ void VarNode::markAsInputFor(InvariantNode& listeningInvariant,
   }
 }
 
-void VarNode::unmarkOutputTo(const std::shared_ptr<InvariantNode>& definingInvNodeId) {
+void VarNode::unmarkOutputTo(
+    const std::shared_ptr<InvariantNode>& definingInvNodeId) {
   _outputOf.erase(definingInvNodeId);
 }
 
@@ -450,16 +447,19 @@ bool VarNode::operator==(const VarNode& other) const noexcept {
 bool VarNode::operator!=(const VarNode& other) const noexcept {
   return ptr().get() != &other;
 }
-bool VarNode::operator==(const std::shared_ptr<const VarNode>& other) const noexcept {
+bool VarNode::operator==(
+    const std::shared_ptr<const VarNode>& other) const noexcept {
   return ptr().get() == other.get();
 }
-bool VarNode::operator!=(const std::shared_ptr<const VarNode>& other) const noexcept {
+bool VarNode::operator!=(
+    const std::shared_ptr<const VarNode>& other) const noexcept {
   return ptr().get() != other.get();
 }
 
 std::ostream& VarNode::dotLangIdentifier(std::ostream& o,
                                          const std::string& identifier) const {
-  return o << reinterpret_cast<size_t>(this) << " [label=\"" << identifier << "\"];" << std::endl;
+  return o << reinterpret_cast<size_t>(this) << " [label=\"" << identifier
+           << "\"];" << std::endl;
 }
 
 }  // namespace atlantis::invariantgraph

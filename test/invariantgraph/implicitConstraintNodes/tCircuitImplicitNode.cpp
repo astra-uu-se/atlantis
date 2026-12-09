@@ -57,7 +57,8 @@ TEST_P(CircuitImplicitNodeTestFixture, application) {
       neighborhood.get()));
 }
 
-INSTANTIATE_TEST_SUITE_P(CircuitImplicitNodeTest, CircuitImplicitNodeTestFixture,
-                        ::testing::Values(ParamData{}));
+INSTANTIATE_TEST_SUITE_P(CircuitImplicitNodeTest,
+                         CircuitImplicitNodeTestFixture,
+                         ::testing::Values(ParamData{}));
 
 }  // namespace atlantis::testing

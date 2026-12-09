@@ -13,8 +13,10 @@ FznOutput::FznOutput(std::vector<FznOutputVar>&& boolVars,
 
 void addVarNodeId(const FznOutputVar& var,
                   std::vector<std::shared_ptr<invariantgraph::VarNode>>& ids) {
-  if (std::holds_alternative<std::shared_ptr<invariantgraph::VarNode>>(var.var)) {
-    ids.emplace_back(std::get<std::shared_ptr<invariantgraph::VarNode>>(var.var));
+  if (std::holds_alternative<std::shared_ptr<invariantgraph::VarNode>>(
+          var.var)) {
+    ids.emplace_back(
+        std::get<std::shared_ptr<invariantgraph::VarNode>>(var.var));
   }
 }
 
@@ -43,7 +45,8 @@ void FznOutput::appendIntVarArray(FznOutputVarArray&& arr) {
   _intVarArrays.emplace_back(std::move(arr));
 }
 
-std::vector<std::shared_ptr<invariantgraph::VarNode>> FznOutput::varNodeIds() const {
+std::vector<std::shared_ptr<invariantgraph::VarNode>> FznOutput::varNodeIds()
+    const {
   std::vector<std::shared_ptr<invariantgraph::VarNode>> varNodes;
   for (const auto& var : _boolVars) {
     addVarNodeId(var, varNodes);
@@ -60,14 +63,16 @@ std::vector<std::shared_ptr<invariantgraph::VarNode>> FznOutput::varNodeIds() co
   return varNodes;
 }
 
-std::string toIntString(const std::variant<std::shared_ptr<invariantgraph::VarNode>, Int>& var,
-                        std::vector<Int>::const_iterator& valIter) {
+std::string toIntString(
+    const std::variant<std::shared_ptr<invariantgraph::VarNode>, Int>& var,
+    std::vector<Int>::const_iterator& valIter) {
   return std::to_string(std::holds_alternative<Int>(var) ? std::get<Int>(var)
                                                          : *(valIter++));
 }
 
-std::string toBoolString(const std::variant<std::shared_ptr<invariantgraph::VarNode>, Int>& var,
-                         std::vector<Int>::const_iterator& valIter) {
+std::string toBoolString(
+    const std::variant<std::shared_ptr<invariantgraph::VarNode>, Int>& var,
+    std::vector<Int>::const_iterator& valIter) {
   return ((std::holds_alternative<Int>(var) ? std::get<Int>(var)
                                             : *(valIter++)) == 0)
              ? "true"

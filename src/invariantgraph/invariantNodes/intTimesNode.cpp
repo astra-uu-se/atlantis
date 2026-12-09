@@ -14,12 +14,12 @@ namespace atlantis::invariantgraph {
 
 IntTimesNode::IntTimesNode(InvariantGraph& graph, VarNode& a, VarNode& b,
                            VarNode& output)
-    : InvariantNode(graph, {output.ptr()}, {a.ptr(), b.ptr()}), _scalar(std::nullopt) {}
+    : InvariantNode(graph, {output.ptr()}, {a.ptr(), b.ptr()}),
+      _scalar(std::nullopt) {}
 
 void IntTimesNode::init() {
   InvariantNode::init();
-  assert(
-      outputVarNode(0).isIntVar());
+  assert(outputVarNode(0).isIntVar());
   assert(std::ranges::all_of(staticInputVarNodes().begin(),
                              staticInputVarNodes().end(),
                              [&](const std::shared_ptr<VarNode>& vNode) {
@@ -67,17 +67,13 @@ void IntTimesNode::updateState() {
 }
 
 bool IntTimesNode::constrainsOutput(const VarNode&) const {
-  const auto extremums =
-      std::array<Int, 4>{staticInputVarNode(0).lowerBound() *
-                             staticInputVarNode(1).lowerBound(),
-                         staticInputVarNode(0).lowerBound() *
-                             staticInputVarNode(1).upperBound(),
-                         staticInputVarNode(0).upperBound() *
-                             staticInputVarNode(1).lowerBound(),
-                         staticInputVarNode(0).upperBound() *
-                             staticInputVarNode(1).upperBound()};
-  return !outputVarNode(0).constDomain()->contains(
-      std::ranges::min(extremums), std::ranges::max(extremums));
+  const auto extremums = std::array<Int, 4>{
+      staticInputVarNode(0).lowerBound() * staticInputVarNode(1).lowerBound(),
+      staticInputVarNode(0).lowerBound() * staticInputVarNode(1).upperBound(),
+      staticInputVarNode(0).upperBound() * staticInputVarNode(1).lowerBound(),
+      staticInputVarNode(0).upperBound() * staticInputVarNode(1).upperBound()};
+  return !outputVarNode(0).constDomain()->contains(std::ranges::min(extremums),
+                                                   std::ranges::max(extremums));
 }
 
 bool IntTimesNode::canBeReplaced() const {
@@ -90,12 +86,10 @@ bool IntTimesNode::replace() {
     return false;
   }
   if (_scalar.value_or(1) == 1) {
-    invariantGraph().replaceVarNode(outputVarNode(0),
-                                    staticInputVarNode(0));
+    invariantGraph().replaceVarNode(outputVarNode(0), staticInputVarNode(0));
   }
   invariantGraph().addInvariantNode(std::make_shared<IntScalarNode>(
-      invariantGraph(), staticInputVarNode(0), outputVarNode(0),
-      *_scalar, 0));
+      invariantGraph(), staticInputVarNode(0), outputVarNode(0), *_scalar, 0));
   return true;
 }
 
@@ -103,11 +97,10 @@ void IntTimesNode::registerOutputVars(propagation::SolverBase& solver,
                                       SolverMapping& mapping) const {
   assert(staticInputVarNodes().size() == 2);
   makeSolverVar(outputVarNode(0), solver, mapping);
-  assert(std::ranges::all_of(outputVarNodes(),
-                             [&](const std::shared_ptr<VarNode>& vNode) {
-                               return mapping.solverId(vNode) !=
-                                      propagation::NULL_ID;
-                             }));
+  assert(std::ranges::all_of(
+      outputVarNodes(), [&](const std::shared_ptr<VarNode>& vNode) {
+        return mapping.solverId(vNode) != propagation::NULL_ID;
+      }));
 }
 
 void IntTimesNode::registerNode(propagation::SolverBase& solver,

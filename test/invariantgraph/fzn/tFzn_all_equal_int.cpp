@@ -42,7 +42,8 @@ class fzn_all_equal_intTest : public FznTestBase {
       if (isFixed(input)) {
         continue;
       }
-      if (fixedValue.has_value() && intVal(input, committedValue) != *fixedValue) {
+      if (fixedValue.has_value() &&
+          intVal(input, committedValue) != *fixedValue) {
         return false;
       }
       if (vNode == nullptr) {

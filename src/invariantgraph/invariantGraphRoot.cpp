@@ -33,7 +33,7 @@ void InvariantGraphRoot::registerNode(propagation::SolverBase&,
 
   mapping.setNeighborhood(
       ptr(), std::make_shared<search::neighborhoods::RandomNeighborhood>(
-                std::move(searchVars)));
+                 std::move(searchVars)));
 }
 
 void InvariantGraphRoot::addSearchVarNode(VarNode& varNode) {

@@ -28,16 +28,18 @@ IntLinearNode::IntLinearNode(InvariantGraph& graph, std::vector<Int>&& coeffs,
 void IntLinearNode::init() {
   InvariantNode::init();
   assert(outputVarNode(0).isIntVar());
-  assert(std::ranges::all_of(
-      staticInputVarNodes().begin(), staticInputVarNodes().end(),
-      [&](const std::shared_ptr<VarNode>& vNode) { return vNode->isIntVar(); }));
+  assert(std::ranges::all_of(staticInputVarNodes().begin(),
+                             staticInputVarNodes().end(),
+                             [&](const std::shared_ptr<VarNode>& vNode) {
+                               return vNode->isIntVar();
+                             }));
 }
 
 void IntLinearNode::postConstraint() {
   InvariantNode::postConstraint();
-  constraintSolver().int_lin_eq(
-      _coeffs, toConstraintVarIds(staticInputVarNodes()),
-      outputVarNode(0).constraintVarId(), _rhsOffset);
+  constraintSolver().int_lin_eq(_coeffs,
+                                toConstraintVarIds(staticInputVarNodes()),
+                                outputVarNode(0).constraintVarId(), _rhsOffset);
 }
 
 void IntLinearNode::updateState() {
@@ -93,11 +95,9 @@ bool IntLinearNode::canBeMadeImplicit() const {
              [](const Int& coeff) { return std::abs(coeff) == 1; }) &&
          std::ranges::all_of(staticInputVarNodes(),
                              [&](const std::shared_ptr<VarNode>& varNode) {
-                               return varNode->definingNodes()
-                                   .empty();
+                               return varNode->definingNodes().empty();
                              }) &&
-         outputVarNode(0).definingNodes()
-             .empty();
+         outputVarNode(0).definingNodes().empty();
 }
 
 bool IntLinearNode::makeImplicit() {
@@ -138,8 +138,8 @@ void IntLinearNode::registerOutputVars(propagation::SolverBase& solver,
             overflow::saturatingSub(outputVarNode(0).upperBound(), _rhsOffset);
         mapping.setIntermediateId(
             ptr(), solver.makeIntVar(std::max(intermediateLb,
-                                             std::min(intermediateUb, Int{0})),
-                                    intermediateLb, intermediateUb));
+                                              std::min(intermediateUb, Int{0})),
+                                     intermediateLb, intermediateUb));
       }
       mapping.setSolverId(
           outputVarNode(0),

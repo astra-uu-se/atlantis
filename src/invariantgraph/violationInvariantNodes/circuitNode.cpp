@@ -26,22 +26,21 @@ void CircuitNode::postConstraint() {
   InvariantNode::postConstraint();
   if (isReified()) {
     return constraintSolver().fzn_circuit_reif(
-        toConstraintVarIds(staticInputVarNodes()),
-        _offset, reifiedViolationNode()->constraintVarId());
+        toConstraintVarIds(staticInputVarNodes()), _offset,
+        reifiedViolationNode()->constraintVarId());
   }
   return constraintSolver().fzn_circuit(
-      toConstraintVarIds(staticInputVarNodes()), _offset,
-      shouldHold());
+      toConstraintVarIds(staticInputVarNodes()), _offset, shouldHold());
 }
 
 void CircuitNode::init() {
   InvariantNode::init();
-  assert(
-      !isReified() ||
-      !reifiedViolationNode()->isIntVar());
-  assert(std::ranges::all_of(
-      staticInputVarNodes().begin(), staticInputVarNodes().end(),
-      [&](const std::shared_ptr<VarNode>& vNode) { return vNode->isIntVar(); }));
+  assert(!isReified() || !reifiedViolationNode()->isIntVar());
+  assert(std::ranges::all_of(staticInputVarNodes().begin(),
+                             staticInputVarNodes().end(),
+                             [&](const std::shared_ptr<VarNode>& vNode) {
+                               return vNode->isIntVar();
+                             }));
 }
 
 void CircuitNode::updateState() {
@@ -64,12 +63,11 @@ std::pair<size_t, size_t> CircuitNode::implicitRank() const {
 bool CircuitNode::canBeMadeImplicit() const {
   return state() == InvariantNodeState::ACTIVE && !isReified() &&
          shouldHold() && staticInputVarNodes().size() > 2 &&
-         std::ranges::all_of(staticInputVarNodes().begin(),
-                             staticInputVarNodes().end(),
-                             [&](const std::shared_ptr<VarNode>& vNode) {
-                               return vNode->isFixed() || vNode->definingNodes()
-                                                           .empty();
-                             });
+         std::ranges::all_of(
+             staticInputVarNodes().begin(), staticInputVarNodes().end(),
+             [&](const std::shared_ptr<VarNode>& vNode) {
+               return vNode->isFixed() || vNode->definingNodes().empty();
+             });
 }
 
 bool CircuitNode::makeImplicit() {
@@ -132,22 +130,34 @@ bool CircuitNode::replace() {
   // order[l] == 1 -> offset[0] = 2
   offsetVars.emplace_back(invariantGraph().retrieveIntVarNode(2).ptr());
   // order[l] == 1 -> modulo[0] = 2 mod n
-  modoluVars.emplace_back(invariantGraph().retrieveIntVarNode(
-      2 % static_cast<Int>(staticInputVarNodes().size())).ptr());
+  modoluVars.emplace_back(
+      invariantGraph()
+          .retrieveIntVarNode(2 %
+                              static_cast<Int>(staticInputVarNodes().size()))
+          .ptr());
 
   for (size_t i = 1; i < staticInputVarNodes().size(); ++i) {
-    orderVars.emplace_back(invariantGraph().retrieveIntVarNode(
-        std::make_shared<SearchDomain>(
-            1, static_cast<Int>(staticInputVarNodes().size())),
-        DomainType::DOM_NONE).ptr());
-    offsetVars.emplace_back(invariantGraph().retrieveIntVarNode(
-        std::make_shared<SearchDomain>(
-            1, static_cast<Int>(staticInputVarNodes().size()) + 1),
-        DomainType::DOM_NONE).ptr());
-    modoluVars.emplace_back(invariantGraph().retrieveIntVarNode(
-        std::make_shared<SearchDomain>(
-            0, static_cast<Int>(staticInputVarNodes().size()) - 1),
-        DomainType::DOM_NONE).ptr());
+    orderVars.emplace_back(
+        invariantGraph()
+            .retrieveIntVarNode(
+                std::make_shared<SearchDomain>(
+                    1, static_cast<Int>(staticInputVarNodes().size())),
+                DomainType::DOM_NONE)
+            .ptr());
+    offsetVars.emplace_back(
+        invariantGraph()
+            .retrieveIntVarNode(
+                std::make_shared<SearchDomain>(
+                    1, static_cast<Int>(staticInputVarNodes().size()) + 1),
+                DomainType::DOM_NONE)
+            .ptr());
+    modoluVars.emplace_back(
+        invariantGraph()
+            .retrieveIntVarNode(
+                std::make_shared<SearchDomain>(
+                    0, static_cast<Int>(staticInputVarNodes().size()) - 1),
+                DomainType::DOM_NONE)
+            .ptr());
     // offset[i] = order[i] + 1
     invariantGraph().addInvariantNode(std::make_shared<IntScalarNode>(
         invariantGraph(), *offsetVars.at(i), *orderVars.at(i), 1, 1));

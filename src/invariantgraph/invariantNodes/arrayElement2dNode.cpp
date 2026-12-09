@@ -39,14 +39,13 @@ void ArrayElement2dNode::postConstraint() {
   InvariantNode::postConstraint();
   if (outputVarNode(0).isIntVar()) {
     invariantGraph().constraintSolver().array_int_element2d(
-        rowIdx().constraintVarId(),
-        colIdx().constraintVarId(), _parMatrix,
+        rowIdx().constraintVarId(), colIdx().constraintVarId(), _parMatrix,
         outputVarNode(0).constraintVarId(), _rowOffset, _colOffset);
   } else {
     invariantGraph().constraintSolver().array_bool_element2d(
-        rowIdx().constraintVarId(),
-        colIdx().constraintVarId(), violToBool(_parMatrix),
-        outputVarNode(0).constraintVarId(), _rowOffset, _colOffset);
+        rowIdx().constraintVarId(), colIdx().constraintVarId(),
+        violToBool(_parMatrix), outputVarNode(0).constraintVarId(), _rowOffset,
+        _colOffset);
   }
 }
 
@@ -149,8 +148,8 @@ bool ArrayElement2dNode::replace() {
   }
   _parMatrix.clear();
   invariantGraph().addInvariantNode(std::make_shared<ArrayElementNode>(
-      invariantGraph(), std::move(parMatrixCol), rowIdx(),
-      outputVarNode(0), _rowOffset));
+      invariantGraph(), std::move(parMatrixCol), rowIdx(), outputVarNode(0),
+      _rowOffset));
   return true;
 }
 
@@ -174,9 +173,9 @@ void ArrayElement2dNode::registerNode(propagation::SolverBase& solver,
   assert(mapping.solverId(outputVarNode(0)).isVar());
 
   solver.makeInvariant<propagation::Element2dConst>(
-      solver, mapping.solverId(outputVarNode(0)),
-      mapping.solverId(rowIdx()), mapping.solverId(colIdx()),
-      std::vector<std::vector<Int>>{_parMatrix}, _rowOffset, _colOffset);
+      solver, mapping.solverId(outputVarNode(0)), mapping.solverId(rowIdx()),
+      mapping.solverId(colIdx()), std::vector<std::vector<Int>>{_parMatrix},
+      _rowOffset, _colOffset);
 }
 
 std::string ArrayElement2dNode::dotLangIdentifier() const {

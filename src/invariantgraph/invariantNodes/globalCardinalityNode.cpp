@@ -60,12 +60,15 @@ void GlobalCardinalityNode::removeOutputAtIndex(const size_t index) {
 void GlobalCardinalityNode::init() {
   InvariantNode::init();
 
-  assert(std::ranges::all_of(
-      outputVarNodes().begin(), outputVarNodes().end(),
-      [&](const std::shared_ptr<VarNode>& vNode) { return vNode->isIntVar(); }));
-  assert(std::ranges::all_of(
-      staticInputVarNodes().begin(), staticInputVarNodes().end(),
-      [&](const std::shared_ptr<VarNode>& vNode) { return vNode->isIntVar(); }));
+  assert(std::ranges::all_of(outputVarNodes().begin(), outputVarNodes().end(),
+                             [&](const std::shared_ptr<VarNode>& vNode) {
+                               return vNode->isIntVar();
+                             }));
+  assert(std::ranges::all_of(staticInputVarNodes().begin(),
+                             staticInputVarNodes().end(),
+                             [&](const std::shared_ptr<VarNode>& vNode) {
+                               return vNode->isIntVar();
+                             }));
 }
 
 void GlobalCardinalityNode::updateState() {
@@ -79,8 +82,7 @@ void GlobalCardinalityNode::updateState() {
         const std::shared_ptr<VarNode>& duplicateNode =
             outputVarNodes().at(dupIndex);
         removeOutputAtIndex(dupIndex);
-        invariantGraph().replaceVarNode(*duplicateNode,
-                                        outputVarNode(index));
+        invariantGraph().replaceVarNode(*duplicateNode, outputVarNode(index));
       }
     }
   }
@@ -90,7 +92,8 @@ void GlobalCardinalityNode::updateState() {
 
   InvariantNode::updateState();
 
-  const auto [varsToRemove, coverIndicesToRemove] = gccUpdateState(staticInputVarNodes(), _cover, _countOffsets);
+  const auto [varsToRemove, coverIndicesToRemove] =
+      gccUpdateState(staticInputVarNodes(), _cover, _countOffsets);
 
   for (Int i = static_cast<Int>(coverIndicesToRemove->size()) - 1; i >= 0;
        --i) {
@@ -114,8 +117,7 @@ void GlobalCardinalityNode::updateState() {
   }
 }
 
-bool GlobalCardinalityNode::constrainsOutput(
-    const VarNode& output) const {
+bool GlobalCardinalityNode::constrainsOutput(const VarNode& output) const {
   for (size_t i = 0; i < _cover.size(); ++i) {
     if (&outputVarNode(i) != &output) {
       continue;

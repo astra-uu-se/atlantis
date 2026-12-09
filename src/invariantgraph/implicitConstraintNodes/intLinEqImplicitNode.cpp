@@ -22,9 +22,10 @@ IntLinEqImplicitNode::IntLinEqImplicitNode(
 
 void IntLinEqImplicitNode::init() {
   ImplicitConstraintNode::init();
-  assert(std::ranges::all_of(
-      outputVarNodes().begin(), outputVarNodes().end(),
-      [&](const std::shared_ptr<VarNode>& vNode) { return vNode->isIntVar(); }));
+  assert(std::ranges::all_of(outputVarNodes().begin(), outputVarNodes().end(),
+                             [&](const std::shared_ptr<VarNode>& vNode) {
+                               return vNode->isIntVar();
+                             }));
 }
 
 void IntLinEqImplicitNode::updateDomainTypes() {
@@ -54,7 +55,7 @@ void IntLinEqImplicitNode::registerNode(propagation::SolverBase&,
 
   mapping.setNeighborhood(
       ptr(), std::make_shared<search::neighborhoods::IntLinEqNeighborhood>(
-                std::vector<Int>{_coeffs}, std::move(searchVars), _offset));
+                 std::vector<Int>{_coeffs}, std::move(searchVars), _offset));
 }
 
 std::string IntLinEqImplicitNode::dotLangIdentifier() const {

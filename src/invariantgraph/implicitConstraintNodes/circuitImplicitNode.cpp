@@ -20,9 +20,10 @@ CircuitImplicitNode::CircuitImplicitNode(
 
 void CircuitImplicitNode::init() {
   ImplicitConstraintNode::init();
-  assert(std::ranges::all_of(
-      outputVarNodes().begin(), outputVarNodes().end(),
-      [&](const std::shared_ptr<VarNode>& vNode) { return vNode->isIntVar(); }));
+  assert(std::ranges::all_of(outputVarNodes().begin(), outputVarNodes().end(),
+                             [&](const std::shared_ptr<VarNode>& vNode) {
+                               return vNode->isIntVar();
+                             }));
 }
 
 void CircuitImplicitNode::updateDomainTypes() {
@@ -58,7 +59,7 @@ void CircuitImplicitNode::updateDomainTypes() {
       }
     }
     varNode->setDomainType(enforceDomain ? DomainType::DOM_DOMAIN
-                                        : DomainType::DOM_NONE);
+                                         : DomainType::DOM_NONE);
   }
 }
 
@@ -83,7 +84,7 @@ void CircuitImplicitNode::registerNode(propagation::SolverBase&,
   }
   mapping.setNeighborhood(
       ptr(), std::make_shared<search::neighborhoods::CircuitNeighborhood>(
-                std::move(searchVars), _offset));
+                 std::move(searchVars), _offset));
 }
 
 std::string CircuitImplicitNode::dotLangIdentifier() const { return "circuit"; }

@@ -26,9 +26,7 @@ class BoolOrNode : public InvariantNode {
 
   void registerNode(propagation::SolverBase&, SolverMapping&) const override;
 
-  [[nodiscard]] VarNode& a() const noexcept {
-    return staticInputVarNode(0);
-  }
+  [[nodiscard]] VarNode& a() const noexcept { return staticInputVarNode(0); }
   [[nodiscard]] VarNode& b() const noexcept {
     return *staticInputVarNodes().back();
   }

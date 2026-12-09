@@ -18,10 +18,8 @@ Int2BoolNode::Int2BoolNode(InvariantGraph& graph, VarNode& staticInput,
 
 void Int2BoolNode::init() {
   InvariantNode::init();
-  assert(
-      !outputVarNode(0).isIntVar());
-  assert(
-      staticInputVarNode(0).isIntVar());
+  assert(!outputVarNode(0).isIntVar());
+  assert(staticInputVarNode(0).isIntVar());
 }
 
 void Int2BoolNode::postConstraint() {
@@ -53,8 +51,7 @@ bool Int2BoolNode::canBeReplaced() const {
   if (state() != InvariantNodeState::ACTIVE) {
     return false;
   }
-  return staticInputVarNode(0).staticInputTo().size() ==
-             1 &&
+  return staticInputVarNode(0).staticInputTo().size() == 1 &&
          staticInputVarNode(0).definingNodes().empty() &&
          !outputVarNode(0).staticInputTo().empty();
 }
@@ -63,9 +60,8 @@ bool Int2BoolNode::replace() {
   if (!canBeReplaced()) {
     return false;
   }
-  invariantGraph().addInvariantNode(
-      std::make_shared<Bool2IntNode>(invariantGraph(), outputVarNode(0),
-                                     staticInputVarNode(0)));
+  invariantGraph().addInvariantNode(std::make_shared<Bool2IntNode>(
+      invariantGraph(), outputVarNode(0), staticInputVarNode(0)));
   return true;
 }
 

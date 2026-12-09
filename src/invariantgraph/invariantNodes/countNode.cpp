@@ -45,9 +45,10 @@ CountNode::CountNode(InvariantGraph& graph, VarNode& count,
 void CountNode::init() {
   InvariantNode::init();
   assert(outputVarNode(0).isIntVar());
-  assert(std::ranges::all_of(
-      staticInputVarNodes(),
-      [&](const std::shared_ptr<VarNode>& vNode) { return vNode->isIntVar(); }));
+  assert(std::ranges::all_of(staticInputVarNodes(),
+                             [&](const std::shared_ptr<VarNode>& vNode) {
+                               return vNode->isIntVar();
+                             }));
 }
 
 void CountNode::postConstraint() {
@@ -58,13 +59,13 @@ void CountNode::postConstraint() {
     inputs[i] = staticInputVarNode(i).constraintVarId();
   }
   if (_fixedNeedle.has_value()) {
-    return constraintSolver().fzn_count(
-        outputVarNode(0).constraintVarId(), RelationType::REL_TYPE_EQ,
-        inputs, *_fixedNeedle, true);
+    return constraintSolver().fzn_count(outputVarNode(0).constraintVarId(),
+                                        RelationType::REL_TYPE_EQ, inputs,
+                                        *_fixedNeedle, true);
   }
-  return constraintSolver().fzn_count(
-      outputVarNode(0).constraintVarId(), RelationType::REL_TYPE_EQ,
-      inputs, needle()->constraintVarId(), true);
+  return constraintSolver().fzn_count(outputVarNode(0).constraintVarId(),
+                                      RelationType::REL_TYPE_EQ, inputs,
+                                      needle()->constraintVarId(), true);
 }
 
 void CountNode::updateState() {
@@ -129,8 +130,9 @@ bool CountNode::canBeMadeImplicit() const {
     return false;
   }
   const bool allSourceVars = std::ranges::all_of(
-      staticInputVarNodes(),
-      [&](const std::shared_ptr<VarNode>& vNode) { return vNode->definingNodes().empty(); });
+      staticInputVarNodes(), [&](const std::shared_ptr<VarNode>& vNode) {
+        return vNode->definingNodes().empty();
+      });
   if (!allSourceVars) {
     return false;
   }
@@ -144,8 +146,7 @@ bool CountNode::makeImplicit() {
 
   assert(_fixedNeedle.has_value());
 
-  const size_t amount = outputVarNode(0).lowerBound() -
-                        _countOffset;
+  const size_t amount = outputVarNode(0).lowerBound() - _countOffset;
 
   invariantGraph().addImplicitConstraintNode(
       std::make_shared<CountImplicitNode>(
@@ -158,11 +159,10 @@ bool CountNode::makeImplicit() {
 void CountNode::registerOutputVars(propagation::SolverBase& solver,
                                    SolverMapping& mapping) const {
   if (staticInputVarNodes().size() == 1 && _fixedNeedle.has_value()) {
-    mapping.setSolverId(
-        outputVarNode(0),
-        solver.makeIntView<propagation::IfThenElseConst>(
-            solver, mapping.solverId(staticInputVarNode(0)),
-            _countOffset + 1, _countOffset, *_fixedNeedle));
+    mapping.setSolverId(outputVarNode(0),
+                        solver.makeIntView<propagation::IfThenElseConst>(
+                            solver, mapping.solverId(staticInputVarNode(0)),
+                            _countOffset + 1, _countOffset, *_fixedNeedle));
   } else {
     makeSolverVar(outputVarNode(0), solver, mapping);
   }
@@ -199,8 +199,8 @@ void CountNode::registerNode(propagation::SolverBase& solver,
   }
   assert(_countOffset == 0);
   solver.makeInvariant<propagation::Count>(
-      solver, mapping.solverId(outputVarNode(0)),
-      mapping.solverId(needle()), std::move(solverVars));
+      solver, mapping.solverId(outputVarNode(0)), mapping.solverId(needle()),
+      std::move(solverVars));
 }
 
 std::string CountNode::dotLangIdentifier() const {

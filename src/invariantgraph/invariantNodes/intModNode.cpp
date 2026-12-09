@@ -13,7 +13,8 @@ namespace atlantis::invariantgraph {
 
 IntModNode::IntModNode(InvariantGraph& graph, VarNode& numerator,
                        VarNode& denominator, VarNode& remainder)
-    : InvariantNode(graph, {remainder.ptr()}, {numerator.ptr(), denominator.ptr()}) {}
+    : InvariantNode(graph, {remainder.ptr()},
+                    {numerator.ptr(), denominator.ptr()}) {}
 
 void IntModNode::init() {
   InvariantNode::init();
@@ -31,23 +32,23 @@ void IntModNode::postConstraint() {
 
 void IntModNode::updateState() {
   if (remainder().isFixed()) {
-    const bool overZero = numerator().lowerBound() < 0 && 0 < numerator().upperBound() &&
-                          denominator().lowerBound() < 0 && 0 < denominator().upperBound();
+    const bool overZero =
+        numerator().lowerBound() < 0 && 0 < numerator().upperBound() &&
+        denominator().lowerBound() < 0 && 0 < denominator().upperBound();
     if (!numerator().isFixed()) {
       numerator().tightenDomainType(overZero ? DomainType::DOM_DOMAIN
-                                       : DomainType::DOM_RANGE);
+                                             : DomainType::DOM_RANGE);
     }
     if (!denominator().isFixed()) {
       denominator().tightenDomainType(overZero ? DomainType::DOM_DOMAIN
-                                       : DomainType::DOM_RANGE);
+                                               : DomainType::DOM_RANGE);
     }
     setState(InvariantNodeState::SUBSUMED);
   }
 }
 
 bool IntModNode::canBeReplaced() const {
-  return state() == InvariantNodeState::ACTIVE &&
-         denominator().isFixed();
+  return state() == InvariantNodeState::ACTIVE && denominator().isFixed();
 }
 
 bool IntModNode::replace() {
@@ -56,8 +57,7 @@ bool IntModNode::replace() {
   }
   assert(denominator().isFixed());
   invariantGraph().addInvariantNode(std::make_shared<IntModViewNode>(
-      invariantGraph(), numerator(), remainder(),
-      denominator().lowerBound()));
+      invariantGraph(), numerator(), remainder(), denominator().lowerBound()));
   return true;
 }
 
@@ -87,9 +87,7 @@ VarNode& IntModNode::numerator() const {
 VarNode& IntModNode::denominator() const {
   return *staticInputVarNodes().back();
 }
-VarNode& IntModNode::remainder() const {
-  return *outputVarNodes().front();
-}
+VarNode& IntModNode::remainder() const { return *outputVarNodes().front(); }
 
 std::string IntModNode::dotLangIdentifier() const { return "int_mod"; }
 

@@ -27,10 +27,8 @@ void ArrayVarElementNode::init() {
                                return vNode->isIntVar();
                              }));
   assert(std::ranges::all_of(
-      dynamicInputVarNodes(),
-      [&](const std::shared_ptr<VarNode>& node) {
-        return outputVarNode(0)
-                   .isIntVar() == node->isIntVar();
+      dynamicInputVarNodes(), [&](const std::shared_ptr<VarNode>& node) {
+        return outputVarNode(0).isIntVar() == node->isIntVar();
       }));
 }
 
@@ -111,8 +109,7 @@ bool ArrayVarElementNode::constrainsOutput(const VarNode&) const {
   std::vector<Int> values;
   values.reserve(outputVarNode(0).constDomain()->size());
   for (auto indexIter = staticInputVarNode(0).constDomain()->begin();
-       indexIter != staticInputVarNode(0).constDomain()->end();
-       ++indexIter) {
+       indexIter != staticInputVarNode(0).constDomain()->end(); ++indexIter) {
     const Int index = *indexIter - _offset;
     if (index < 0) {
       continue;
@@ -141,10 +138,9 @@ bool ArrayVarElementNode::canBeReplaced() const {
   if (idx().isFixed() || allSameVar) {
     return true;
   }
-  return std::ranges::all_of(dynamicInputVarNodes(),
-                             [&](const std::shared_ptr<VarNode>& vNode) {
-                               return vNode->isFixed();
-                             });
+  return std::ranges::all_of(
+      dynamicInputVarNodes(),
+      [&](const std::shared_ptr<VarNode>& vNode) { return vNode->isFixed(); });
 }
 
 bool ArrayVarElementNode::replace() {
@@ -165,34 +161,31 @@ bool ArrayVarElementNode::replace() {
               ? DomainType::DOM_RANGE
               : DomainType::DOM_DOMAIN);
     }
-    invariantGraph().replaceVarNode(outputVarNode(0),
-                                    dynamicInputVarNode(0));
+    invariantGraph().replaceVarNode(outputVarNode(0), dynamicInputVarNode(0));
     return true;
   }
 
-  assert(std::ranges::all_of(dynamicInputVarNodes(),
-                             [&](const std::shared_ptr<VarNode>& vNode) {
-                               return vNode->isFixed();
-                             }));
+  assert(std::ranges::all_of(
+      dynamicInputVarNodes(),
+      [&](const std::shared_ptr<VarNode>& vNode) { return vNode->isFixed(); }));
 
   std::vector<Int> parVector(dynamicInputVarNodes().size());
   for (size_t i = 0; i < dynamicInputVarNodes().size(); ++i) {
     parVector[i] = dynamicInputVarNode(i).lowerBound();
   }
-  invariantGraph().addInvariantNode(std::make_shared<ArrayElementNode>(
-      invariantGraph(), std::move(parVector), idx(), outputVarNode(0),
-      _offset));
+  invariantGraph().addInvariantNode(
+      std::make_shared<ArrayElementNode>(invariantGraph(), std::move(parVector),
+                                         idx(), outputVarNode(0), _offset));
   return true;
 }
 
 void ArrayVarElementNode::registerOutputVars(propagation::SolverBase& solver,
                                              SolverMapping& mapping) const {
   makeSolverVar(outputVarNode(0), _offset, solver, mapping);
-  assert(std::ranges::all_of(outputVarNodes(),
-                             [&](const std::shared_ptr<VarNode>& vNode) {
-                               return mapping.solverId(vNode) !=
-                                      propagation::NULL_ID;
-                             }));
+  assert(std::ranges::all_of(
+      outputVarNodes(), [&](const std::shared_ptr<VarNode>& vNode) {
+        return mapping.solverId(vNode) != propagation::NULL_ID;
+      }));
 }
 
 void ArrayVarElementNode::registerNode(propagation::SolverBase& solver,
@@ -205,8 +198,8 @@ void ArrayVarElementNode::registerNode(propagation::SolverBase& solver,
   assert(mapping.solverId(outputVarNode(0)).isVar());
 
   solver.makeInvariant<propagation::ElementVar>(
-      solver, mapping.solverId(outputVarNode(0)),
-      mapping.solverId(idx()), std::move(varVector), _offset);
+      solver, mapping.solverId(outputVarNode(0)), mapping.solverId(idx()),
+      std::move(varVector), _offset);
 }
 
 std::string ArrayVarElementNode::dotLangIdentifier() const {

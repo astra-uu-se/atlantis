@@ -11,7 +11,8 @@ class ArrayIntMaximumNode : public InvariantNode {
                                VarNode& output);
 
   explicit ArrayIntMaximumNode(InvariantGraph& graph,
-                               std::vector<std::shared_ptr<VarNode>>&& vars, VarNode& output);
+                               std::vector<std::shared_ptr<VarNode>>&& vars,
+                               VarNode& output);
 
   void init() override;
 
@@ -19,7 +20,8 @@ class ArrayIntMaximumNode : public InvariantNode {
 
   void updateState() override;
 
-  [[nodiscard]] bool constrainsOutput(const VarNode& outputVarNodeId) const override;
+  [[nodiscard]] bool constrainsOutput(
+      const VarNode& outputVarNodeId) const override;
 
   [[nodiscard]] bool canBeReplaced() const override;
 

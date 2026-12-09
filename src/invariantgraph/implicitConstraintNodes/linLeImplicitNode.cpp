@@ -32,8 +32,8 @@ void LinLeImplicitNode::updateDomainTypes() {
   for (const auto& vId : outputVarNodes()) {
     auto& vNode = vId;
     vNode->setDomainType(vNode->constDomain()->isInterval()
-                            ? DomainType::DOM_NONE
-                            : DomainType::DOM_DOMAIN);
+                             ? DomainType::DOM_NONE
+                             : DomainType::DOM_DOMAIN);
   }
 }
 
@@ -42,10 +42,8 @@ void LinLeImplicitNode::registerNode(propagation::SolverBase&,
   assert(!mapping.hasNeighborhood(ptr()));
   Int total = 0;
   for (size_t i = 0; i < outputVarNodes().size(); ++i) {
-    const Int lb =
-        outputVarNodes()[i]->lowerBound();
-    const Int ub =
-        outputVarNodes()[i]->upperBound();
+    const Int lb = outputVarNodes()[i]->lowerBound();
+    const Int ub = outputVarNodes()[i]->upperBound();
     const Int val1 = overflow::saturatingMul(_coeffs[i], lb);
     const Int val2 = overflow::saturatingMul(_coeffs[i], ub);
     total = overflow::saturatingAdd(total, std::max(val1, val2));
@@ -66,8 +64,8 @@ void LinLeImplicitNode::registerNode(propagation::SolverBase&,
     if (outputVarNodes().front()->isIntVar()) {
       mapping.setNeighborhood(
           ptr(), std::make_shared<
-                    search::neighborhoods::BinaryLinLeNeighborhood<false>>(
-                    std::vector<Int>{_coeffs}, std::move(searchVars), _bound));
+                     search::neighborhoods::BinaryLinLeNeighborhood<false>>(
+                     std::vector<Int>{_coeffs}, std::move(searchVars), _bound));
       return;
     }
     mapping.setNeighborhood(
@@ -78,7 +76,7 @@ void LinLeImplicitNode::registerNode(propagation::SolverBase&,
   }
   mapping.setNeighborhood(
       ptr(), std::make_shared<search::neighborhoods::IntLinLeNeighborhood>(
-                std::vector<Int>{_coeffs}, std::move(searchVars), _bound));
+                 std::vector<Int>{_coeffs}, std::move(searchVars), _bound));
 }
 
 std::string LinLeImplicitNode::dotLangIdentifier() const { return "lin_le"; }

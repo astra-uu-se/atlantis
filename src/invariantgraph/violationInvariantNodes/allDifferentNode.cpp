@@ -23,11 +23,13 @@ namespace atlantis::invariantgraph {
 
 AllDifferentNode::AllDifferentNode(InvariantGraph& graph, VarNode& a,
                                    VarNode& b, VarNode& r)
-    : AllDifferentNode(graph, std::vector<std::shared_ptr<VarNode>>{a.ptr(), b.ptr()}, r) {}
+    : AllDifferentNode(
+          graph, std::vector<std::shared_ptr<VarNode>>{a.ptr(), b.ptr()}, r) {}
 
 AllDifferentNode::AllDifferentNode(InvariantGraph& graph, VarNode& a,
                                    VarNode& b, const bool shouldHold)
-    : AllDifferentNode(graph, std::vector<std::shared_ptr<VarNode>>{a.ptr(), b.ptr()},
+    : AllDifferentNode(graph,
+                       std::vector<std::shared_ptr<VarNode>>{a.ptr(), b.ptr()},
                        shouldHold) {}
 
 AllDifferentNode::AllDifferentNode(InvariantGraph& graph,
@@ -42,12 +44,12 @@ AllDifferentNode::AllDifferentNode(InvariantGraph& graph,
 
 void AllDifferentNode::init() {
   InvariantNode::init();
-  assert(
-      !isReified() ||
-      reifiedViolationNode() != nullptr);
-  assert(std::ranges::all_of(
-      staticInputVarNodes().begin(), staticInputVarNodes().end(),
-      [&](const std::shared_ptr<VarNode>& vNode) { return vNode->isIntVar(); }));
+  assert(!isReified() || reifiedViolationNode() != nullptr);
+  assert(std::ranges::all_of(staticInputVarNodes().begin(),
+                             staticInputVarNodes().end(),
+                             [&](const std::shared_ptr<VarNode>& vNode) {
+                               return vNode->isIntVar();
+                             }));
 }
 
 void AllDifferentNode::postConstraint() {
@@ -59,9 +61,9 @@ void AllDifferentNode::postConstraint() {
           staticInputVarNode(1).constraintVarId(),
           reifiedViolationNode()->constraintVarId());
     }
-    return constraintSolver().int_ne(
-        staticInputVarNode(0).constraintVarId(),
-        staticInputVarNode(1).constraintVarId(), shouldHold());
+    return constraintSolver().int_ne(staticInputVarNode(0).constraintVarId(),
+                                     staticInputVarNode(1).constraintVarId(),
+                                     shouldHold());
   }
   if (isReified()) {
     return constraintSolver().fzn_all_different_int_reif(
@@ -69,8 +71,7 @@ void AllDifferentNode::postConstraint() {
         reifiedViolationNode()->constraintVarId());
   }
   return constraintSolver().fzn_all_different_int(
-      toConstraintVarIds(staticInputVarNodes()),
-      shouldHold());
+      toConstraintVarIds(staticInputVarNodes()), shouldHold());
 }
 
 void AllDifferentNode::updateState() {
@@ -120,8 +121,7 @@ bool AllDifferentNode::canBeMadeImplicit() const {
   return state() == InvariantNodeState::ACTIVE && !isReified() &&
          shouldHold() &&
          std::ranges::all_of(staticInputVarNodes(), [&](const auto& vNode) {
-           return vNode->definingNodes()
-               .empty();
+           return vNode->definingNodes().empty();
          });
 }
 
@@ -170,11 +170,10 @@ void AllDifferentNode::registerOutputVars(propagation::SolverBase& solver,
   }
   assert(outputVarNodes().size() <= 1);
   assert(outputVarNodes().empty() ||
-         std::ranges::all_of(outputVarNodes(),
-                             [&](const std::shared_ptr<VarNode>& vId) {
-                               return mapping.solverId(vId) !=
-                                      propagation::NULL_ID;
-                             }));
+         std::ranges::all_of(
+             outputVarNodes(), [&](const std::shared_ptr<VarNode>& vId) {
+               return mapping.solverId(vId) != propagation::NULL_ID;
+             }));
 }
 
 void AllDifferentNode::registerNode(propagation::SolverBase& solver,

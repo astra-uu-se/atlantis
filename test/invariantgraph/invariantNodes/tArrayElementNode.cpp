@@ -163,8 +163,9 @@ TEST(ArrayElementNodeRegression, UpdateStatePrunesOutOfRangeIndexValues) {
   auto& outputNode =
       graph->retrieveIntVarNode(std::make_shared<SearchDomain>(-2, 1), "out");
 
-  const auto invNode = graph->addInvariantNode(std::make_shared<ArrayElementNode>(
-      *graph, std::vector<Int>{-2, -1, 0, 1}, idxNode, outputNode, 1));
+  const auto invNode =
+      graph->addInvariantNode(std::make_shared<ArrayElementNode>(
+          *graph, std::vector<Int>{-2, -1, 0, 1}, idxNode, outputNode, 1));
   auto node = std::dynamic_pointer_cast<ArrayElementNode>(invNode);
   graph->constraintSolver().fixPoint();
   graph->updateDomains();

@@ -38,8 +38,7 @@ void AllDifferentImplicitNode::updateDomainTypes() {
                                       varNode->outputOf().get() == this;
                              }));
 
-  const auto& domain = outputVarNode(0)
-                           .constDomain();
+  const auto& domain = outputVarNode(0).constDomain();
 
   const bool hasSameDomain =
       std::all_of(outputVarNodes().begin() + 1, outputVarNodes().end(),
@@ -74,8 +73,7 @@ void AllDifferentImplicitNode::registerNode(propagation::SolverBase&,
                                       varNode->outputOf().get() == this;
                              }));
 
-  const auto& domain = outputVarNode(0)
-                           .constDomain();
+  const auto& domain = outputVarNode(0).constDomain();
 
   const bool hasSameDomain =
       std::all_of(outputVarNodes().begin() + 1, outputVarNodes().end(),
@@ -100,22 +98,21 @@ void AllDifferentImplicitNode::registerNode(propagation::SolverBase&,
     }
     mapping.setNeighborhood(
         ptr(), std::make_shared<
-                  search::neighborhoods::AllDifferentUniformNeighborhood>(
-                  std::move(searchVars)));
+                   search::neighborhoods::AllDifferentUniformNeighborhood>(
+                   std::move(searchVars)));
     return;
   }
   Int domainLb = std::numeric_limits<Int>::max();
   Int domainUb = std::numeric_limits<Int>::min();
   for (const auto& varNode : outputVarNodes()) {
-    searchVars.emplace_back(
-        mapping.solverId(varNode), varNode->constDomain());
+    searchVars.emplace_back(mapping.solverId(varNode), varNode->constDomain());
     domainLb = std::min<Int>(domainLb, varNode->lowerBound());
     domainUb = std::max<Int>(domainUb, varNode->upperBound());
   }
   mapping.setNeighborhood(
       ptr(), std::make_shared<
-                search::neighborhoods::AllDifferentNonUniformNeighborhood>(
-                std::move(searchVars), domainLb, domainUb));
+                 search::neighborhoods::AllDifferentNonUniformNeighborhood>(
+                 std::move(searchVars), domainLb, domainUb));
 }
 
 std::string AllDifferentImplicitNode::dotLangIdentifier() const {

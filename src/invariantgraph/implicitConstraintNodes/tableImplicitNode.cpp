@@ -27,10 +27,11 @@ void TableImplicitNode::updateDomainTypes() {
     return;
   }
   assert(!outputVarNodes().empty());
-  assert(std::ranges::all_of(
-      outputVarNodes(), [&](const std::shared_ptr<VarNode>& vNode) {
-        return vNode->definingNodes().size() == 1 && vNode->outputOf().get() == this;
-      }));
+  assert(std::ranges::all_of(outputVarNodes(),
+                             [&](const std::shared_ptr<VarNode>& vNode) {
+                               return vNode->definingNodes().size() == 1 &&
+                                      vNode->outputOf().get() == this;
+                             }));
 
   for (const auto& nId : outputVarNodes()) {
     nId->setDomainType(DomainType::DOM_NONE);
@@ -44,10 +45,11 @@ void TableImplicitNode::registerNode(propagation::SolverBase&,
   if (outputVarNodes().size() <= 1) {
     return;
   }
-  assert(std::ranges::all_of(
-      outputVarNodes(), [&](const std::shared_ptr<VarNode>& vNode) {
-        return vNode->definingNodes().size() == 1 && vNode->outputOf().get() == this;
-      }));
+  assert(std::ranges::all_of(outputVarNodes(),
+                             [&](const std::shared_ptr<VarNode>& vNode) {
+                               return vNode->definingNodes().size() == 1 &&
+                                      vNode->outputOf().get() == this;
+                             }));
 
   std::vector<search::SearchVar> searchVars;
   searchVars.reserve(outputVarNodes().size());
@@ -58,7 +60,7 @@ void TableImplicitNode::registerNode(propagation::SolverBase&,
   }
   mapping.setNeighborhood(
       ptr(), std::make_shared<search::neighborhoods::TableNeighborhood>(
-                std::move(searchVars), std::vector<std::vector<Int>>{_table}));
+                 std::move(searchVars), std::vector<std::vector<Int>>{_table}));
 }
 
 std::string TableImplicitNode::dotLangIdentifier() const { return "table"; }

@@ -21,12 +21,12 @@ IntRelNode::IntRelNode(InvariantGraph& graph, VarNode& a,
 
 void IntRelNode::init() {
   InvariantNode::init();
-  assert(
-      !isReified() ||
-      !reifiedViolationNode()->isIntVar());
-  assert(std::ranges::all_of(
-      staticInputVarNodes().begin(), staticInputVarNodes().end(),
-      [&](const std::shared_ptr<VarNode>& vNode) { return vNode->isIntVar(); }));
+  assert(!isReified() || !reifiedViolationNode()->isIntVar());
+  assert(std::ranges::all_of(staticInputVarNodes().begin(),
+                             staticInputVarNodes().end(),
+                             [&](const std::shared_ptr<VarNode>& vNode) {
+                               return vNode->isIntVar();
+                             }));
 }
 
 void IntRelNode::postConstraint() {
@@ -37,9 +37,9 @@ void IntRelNode::postConstraint() {
         staticInputVarNode(1).constraintVarId(),
         reifiedViolationNode()->constraintVarId());
   }
-  constraintSolver().int_rel(
-      staticInputVarNode(0).constraintVarId(), _relType,
-      staticInputVarNode(1).constraintVarId(), shouldHold());
+  constraintSolver().int_rel(staticInputVarNode(0).constraintVarId(), _relType,
+                             staticInputVarNode(1).constraintVarId(),
+                             shouldHold());
 }
 
 void IntRelNode::updateState() {
@@ -79,23 +79,19 @@ void IntRelNode::updateState() {
   }
   const Int lhsLb = staticInputVarNode(0).lowerBound();
   const Int lhsUb = staticInputVarNode(0).upperBound();
-  const Int rhsLb =
-      _fixedRhs.has_value()
-          ? *_fixedRhs
-          : staticInputVarNodes().back()->lowerBound();
-  const Int rhsUb =
-      _fixedRhs.has_value()
-          ? *_fixedRhs
-          : staticInputVarNodes().back()->upperBound();
+  const Int rhsLb = _fixedRhs.has_value()
+                        ? *_fixedRhs
+                        : staticInputVarNodes().back()->lowerBound();
+  const Int rhsUb = _fixedRhs.has_value()
+                        ? *_fixedRhs
+                        : staticInputVarNodes().back()->upperBound();
 
   if (_relType == RelationType::REL_TYPE_GT) {
     if (lhsLb > rhsUb) {
       setState(InvariantNodeState::SUBSUMED);
-      staticInputVarNode(0).tightenDomainType(
-          DomainType::DOM_LOWER_BOUND);
+      staticInputVarNode(0).tightenDomainType(DomainType::DOM_LOWER_BOUND);
       if (!_fixedRhs.has_value()) {
-        staticInputVarNode(1).tightenDomainType(
-            DomainType::DOM_UPPER_BOUND);
+        staticInputVarNode(1).tightenDomainType(DomainType::DOM_UPPER_BOUND);
       }
       return;
     }
@@ -103,11 +99,9 @@ void IntRelNode::updateState() {
   if (_relType == RelationType::REL_TYPE_GE) {
     if (lhsLb >= rhsUb) {
       setState(InvariantNodeState::SUBSUMED);
-      staticInputVarNode(0).tightenDomainType(
-          DomainType::DOM_LOWER_BOUND);
+      staticInputVarNode(0).tightenDomainType(DomainType::DOM_LOWER_BOUND);
       if (!_fixedRhs.has_value()) {
-        staticInputVarNode(1).tightenDomainType(
-            DomainType::DOM_UPPER_BOUND);
+        staticInputVarNode(1).tightenDomainType(DomainType::DOM_UPPER_BOUND);
       }
       return;
     }
@@ -136,11 +130,9 @@ void IntRelNode::updateState() {
   if (_relType == RelationType::REL_TYPE_LE) {
     if (lhsUb <= rhsLb) {
       setState(InvariantNodeState::SUBSUMED);
-      staticInputVarNode(0).tightenDomainType(
-          DomainType::DOM_UPPER_BOUND);
+      staticInputVarNode(0).tightenDomainType(DomainType::DOM_UPPER_BOUND);
       if (!_fixedRhs.has_value()) {
-        staticInputVarNode(1).tightenDomainType(
-            DomainType::DOM_LOWER_BOUND);
+        staticInputVarNode(1).tightenDomainType(DomainType::DOM_LOWER_BOUND);
       }
       return;
     }
@@ -148,11 +140,9 @@ void IntRelNode::updateState() {
   if (_relType == RelationType::REL_TYPE_LT) {
     if (lhsUb < rhsLb) {
       setState(InvariantNodeState::SUBSUMED);
-      staticInputVarNode(0).tightenDomainType(
-          DomainType::DOM_UPPER_BOUND);
+      staticInputVarNode(0).tightenDomainType(DomainType::DOM_UPPER_BOUND);
       if (!_fixedRhs.has_value()) {
-        staticInputVarNode(1).tightenDomainType(
-            DomainType::DOM_LOWER_BOUND);
+        staticInputVarNode(1).tightenDomainType(DomainType::DOM_LOWER_BOUND);
       }
     }
   }
@@ -171,11 +161,11 @@ bool IntRelNode::replace() {
   if (!canBeReplaced()) {
     return false;
   }
-  const std::shared_ptr<VarNode>& frontVarNodeId = staticInputVarNodes().front();
+  const std::shared_ptr<VarNode>& frontVarNodeId =
+      staticInputVarNodes().front();
   for (size_t i = 1; i < staticInputVarNodes().size(); i++) {
     if (staticInputVarNodes().at(i) != frontVarNodeId) {
-      invariantGraph().replaceVarNode(staticInputVarNode(i),
-                                      *frontVarNodeId);
+      invariantGraph().replaceVarNode(staticInputVarNode(i), *frontVarNodeId);
     }
   }
   return true;
@@ -188,11 +178,10 @@ void IntRelNode::registerOutputVars(propagation::SolverBase& solver,
   }
   if (staticInputVarNodes().size() == 1) {
     assert(_fixedRhs.has_value());
-    setViolationVarId(
-        makeSolverConstIntRelation(
-            solver, mapping.solverId(staticInputVarNode(0)), _relType,
-            *_fixedRhs, shouldHold()),
-        mapping);
+    setViolationVarId(makeSolverConstIntRelation(
+                          solver, mapping.solverId(staticInputVarNode(0)),
+                          _relType, *_fixedRhs, shouldHold()),
+                      mapping);
   } else {
     assert(staticInputVarNodes().size() == 2);
     registerViolation(solver, mapping);

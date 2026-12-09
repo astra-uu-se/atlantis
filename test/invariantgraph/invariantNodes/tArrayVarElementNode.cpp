@@ -56,8 +56,8 @@ class ArrayVarElementNodeTestFixture
     }
     markOutputVar(outputVar);
 
-    createInvariantNode(*_invariantGraph, varNode(idxVar),
-                        varNodes(varArray), varNode(outputVar), offsetIdx);
+    createInvariantNode(*_invariantGraph, varNode(idxVar), varNodes(varArray),
+                        varNode(outputVar), offsetIdx);
   }
 };
 
@@ -143,8 +143,8 @@ TEST(ArrayVarElementNodeRegression, FixedBoolOutputPrunesIncompatibleIndices) {
 
   const auto invNode =
       graph.addInvariantNode(std::make_shared<ArrayVarElementNode>(
-          graph, idx, std::vector<std::shared_ptr<VarNode>>{x1.ptr(), x2.ptr()}, output,
-          1));
+          graph, idx, std::vector<std::shared_ptr<VarNode>>{x1.ptr(), x2.ptr()},
+          output, 1));
   graph.constraintSolver().fixPoint();
   graph.updateDomains();
   EXPECT_NO_THROW(invNode->updateState());
@@ -164,8 +164,8 @@ TEST(ArrayVarElementNodeRegression, FixedIndexAndOutputPruneSelectedChild) {
 
   const auto invNode =
       graph.addInvariantNode(std::make_shared<ArrayVarElementNode>(
-          graph, idx, std::vector<std::shared_ptr<VarNode>>{x1.ptr(), x2.ptr()}, output,
-          1));
+          graph, idx, std::vector<std::shared_ptr<VarNode>>{x1.ptr(), x2.ptr()},
+          output, 1));
   graph.constraintSolver().fixPoint();
   graph.updateDomains();
   EXPECT_NO_THROW(invNode->updateState());
@@ -179,14 +179,15 @@ TEST(ArrayVarElementNodeRegression, SameDynamicVars) {
 
   const std::string x{"x"};
   const std::string output{"output"};
-  auto& idx =
-      graph.retrieveIntVarNode(std::make_shared<SearchDomain>(1, 3));
+  auto& idx = graph.retrieveIntVarNode(std::make_shared<SearchDomain>(1, 3));
   auto& xId = graph.retrieveBoolVarNode(x);
   auto& outputId = graph.retrieveBoolVarNode(output);
 
   const auto invNode =
       graph.addInvariantNode(std::make_shared<ArrayVarElementNode>(
-          graph, idx, std::vector<std::shared_ptr<VarNode>>{xId.ptr(), xId.ptr(), xId.ptr()},
+          graph, idx,
+          std::vector<std::shared_ptr<VarNode>>{xId.ptr(), xId.ptr(),
+                                                xId.ptr()},
           outputId, 1));
   graph.constraintSolver().fixPoint();
   graph.updateDomains();

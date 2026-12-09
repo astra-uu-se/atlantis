@@ -5,11 +5,10 @@
 
 namespace atlantis {
 
-
 class Graph {
-public:
+ public:
   class Node {
-  public:
+   public:
     struct Iterator {
       using iterator_category = std::forward_iterator_tag;
       using difference_type = std::ptrdiff_t;
@@ -17,13 +16,14 @@ public:
       using pointer = size_t const*;
       using reference = const size_t&;
 
-    private:
+     private:
       const std::vector<size_t>& _first;
       const std::vector<size_t>& _second;
       size_t _index;
 
-    public:
-      explicit Iterator(const std::vector<size_t>& fst, const std::vector<size_t>& snd, size_t index);
+     public:
+      explicit Iterator(const std::vector<size_t>& fst,
+                        const std::vector<size_t>& snd, size_t index);
 
       reference operator*() const;
 
@@ -42,14 +42,16 @@ public:
       bool operator==(const Iterator&) const;
       bool operator!=(const Iterator&) const;
     };
-  protected:
+
+   protected:
     std::vector<size_t> _incomingStatic;
     std::vector<size_t> _incomingDynamic;
     std::vector<size_t> _outgoingStatic;
     std::vector<size_t> _outgoingDynamic;
     size_t _id;
     size_t _priority{std::numeric_limits<size_t>::max()};
-  public:
+
+   public:
     Node(size_t index, size_t prio);
     virtual ~Node() = default;
     [[nodiscard]] size_t id() const noexcept;
@@ -72,7 +74,8 @@ public:
     void addOutgoing(size_t destination, bool dynamic);
     void addIncoming(size_t origin, bool dynamic);
   };
-private:
+
+ private:
   std::vector<Node> _nodes;
   std::vector<std::vector<size_t>> _components;
 
@@ -80,9 +83,9 @@ private:
                 std::vector<Int>& lowTime, std::vector<size_t>& stack,
                 std::vector<bool>& onStack, Int& time);
 
-  [[nodiscard]] std::vector<size_t> findCycle(const std::vector<size_t>& component,
-    size_t componentIndex, const std::vector<size_t>& componentOfVar,
-    bool includeDynamic) const;
+  [[nodiscard]] std::vector<size_t> findCycle(
+      const std::vector<size_t>& component, size_t componentIndex,
+      const std::vector<size_t>& componentOfVar, bool includeDynamic) const;
 
   std::pair<size_t, size_t> findPivot(std::vector<size_t>& cycle) const;
 
@@ -90,18 +93,18 @@ private:
 
   std::vector<std::pair<size_t, size_t>> breakCycles(bool includeDynamic);
 
-public:
+ public:
   explicit Graph(size_t numNodes);
 
   void addNode(size_t prio);
 
   void addEdges(const std::vector<std::pair<size_t, size_t>>& staticEdges);
 
-  void addEdges(const std::vector<std::pair<size_t, size_t>>& staticEdges, const std::vector<std::pair<size_t, size_t>>& dynamicEdges);
+  void addEdges(const std::vector<std::pair<size_t, size_t>>& staticEdges,
+                const std::vector<std::pair<size_t, size_t>>& dynamicEdges);
 
   std::vector<std::pair<size_t, size_t>> breakStaticCycles();
 
   std::vector<std::pair<size_t, size_t>> breakDynamicCycles();
-
 };
 }  // namespace atlantis

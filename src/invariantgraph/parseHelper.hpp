@@ -15,8 +15,7 @@ class SolverMapping;
 class InvariantGraph;
 
 std::vector<std::shared_ptr<VarNode>>&& append(
-    std::vector<std::shared_ptr<VarNode>>&&, VarNode&,
-    VarNode&);
+    std::vector<std::shared_ptr<VarNode>>&&, VarNode&, VarNode&);
 
 std::vector<std::shared_ptr<VarNode>>&& append(
     std::vector<std::shared_ptr<VarNode>>&&, VarNode&);

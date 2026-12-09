@@ -21,8 +21,7 @@ GlobalCardinalityClosedNode::GlobalCardinalityClosedNode(
     InvariantGraph& graph, std::vector<std::shared_ptr<VarNode>>&& inputs,
     std::vector<Int>&& cover, std::vector<std::shared_ptr<VarNode>>&& counts,
     const bool shouldHold)
-    : InvariantNode(graph, std::move(counts), std::move(inputs),
-                             shouldHold),
+    : InvariantNode(graph, std::move(counts), std::move(inputs), shouldHold),
       _cover(std::move(cover)),
       _countOffsets(_cover.size(), 0) {}
 
@@ -38,17 +37,22 @@ void GlobalCardinalityClosedNode::init() {
   InvariantNode::init();
   if (isReified()) {
     assert(reifiedViolationNode() != nullptr);
-    assert(std::ranges::all_of(
-        outputVarNodes().begin() + 1, outputVarNodes().end(),
-        [&](const std::shared_ptr<VarNode>& vNode) { return vNode->isIntVar(); }));
+    assert(std::ranges::all_of(outputVarNodes().begin() + 1,
+                               outputVarNodes().end(),
+                               [&](const std::shared_ptr<VarNode>& vNode) {
+                                 return vNode->isIntVar();
+                               }));
   } else {
-    assert(std::ranges::all_of(
-        outputVarNodes(),
-        [&](const std::shared_ptr<VarNode>& vNode) { return vNode->isIntVar(); }));
+    assert(std::ranges::all_of(outputVarNodes(),
+                               [&](const std::shared_ptr<VarNode>& vNode) {
+                                 return vNode->isIntVar();
+                               }));
   }
-  assert(std::ranges::all_of(
-      staticInputVarNodes().begin(), staticInputVarNodes().end(),
-      [&](const std::shared_ptr<VarNode>& vNode) { return vNode->isIntVar(); }));
+  assert(std::ranges::all_of(staticInputVarNodes().begin(),
+                             staticInputVarNodes().end(),
+                             [&](const std::shared_ptr<VarNode>& vNode) {
+                               return vNode->isIntVar();
+                             }));
 }
 
 void GlobalCardinalityClosedNode::postConstraint() {
@@ -60,13 +64,12 @@ void GlobalCardinalityClosedNode::postConstraint() {
       outputs[i] = outputVarNode(i + 1).constraintVarId();
     }
     return constraintSolver().fzn_global_cardinality_closed_reif(
-        toConstraintVarIds(staticInputVarNodes()),
-        _cover, outputs, reifiedViolationNode()->constraintVarId());
+        toConstraintVarIds(staticInputVarNodes()), _cover, outputs,
+        reifiedViolationNode()->constraintVarId());
   }
   constraintSolver().fzn_global_cardinality_closed(
       toConstraintVarIds(staticInputVarNodes()), _cover,
-      toConstraintVarIds(outputVarNodes()),
-      shouldHold());
+      toConstraintVarIds(outputVarNodes()), shouldHold());
 }
 
 void GlobalCardinalityClosedNode::registerOutputVars(propagation::SolverBase&,
@@ -88,8 +91,7 @@ void GlobalCardinalityClosedNode::updateState() {
           const std::shared_ptr<VarNode>& duplicateNode =
               outputVarNodes().at(dupIndex);
           removeOutputAtIndex(dupIndex);
-          invariantGraph().replaceVarNode(*duplicateNode,
-                                          outputVarNode(index));
+          invariantGraph().replaceVarNode(*duplicateNode, outputVarNode(index));
         }
       }
     }
@@ -105,8 +107,7 @@ void GlobalCardinalityClosedNode::updateState() {
   }
 
   if (!shouldHold()) {
-    const bool allOverlaps =
-        gccIsClosed(staticInputVarNodes(), _cover);
+    const bool allOverlaps = gccIsClosed(staticInputVarNodes(), _cover);
     if (!allOverlaps) {
       setState(InvariantNodeState::SUBSUMED);
       return;
@@ -116,7 +117,7 @@ void GlobalCardinalityClosedNode::updateState() {
     assert(outputVarNodes().size() == _cover.size());
     for (size_t i = 0; i < bounds.size(); i++) {
       if (outputVarNode(i).constDomain()->isDisjoint(bounds[i].first,
-                                                          bounds[i].second)) {
+                                                     bounds[i].second)) {
         setState(InvariantNodeState::SUBSUMED);
         outputVarNode(i).tightenDomainType(
             outputVarNode(i).constDomain()->isInterval()
@@ -127,7 +128,8 @@ void GlobalCardinalityClosedNode::updateState() {
     return;
   }
 
-  const auto [varsToRemove, coverIndicesToRemove] = gccUpdateState(staticInputVarNodes(), _cover, _countOffsets);
+  const auto [varsToRemove, coverIndicesToRemove] =
+      gccUpdateState(staticInputVarNodes(), _cover, _countOffsets);
 
   const Int outputIndexOffset = isReified() ? 1 : 0;
   assert(outputIndexOffset == 0 ||
@@ -175,12 +177,16 @@ bool GlobalCardinalityClosedNode::replace() {
 
   // the first index holds the reified variable
   for (size_t i = isReified() ? 1 : 0; i < outputVarNodes().size(); ++i) {
-    intermediateOutputNodeIds.emplace_back(invariantGraph().retrieveIntVarNode(
-        std::make_shared<SearchDomain>(
-            0, static_cast<Int>(staticInputVarNodes().size())),
-        DomainType::DOM_NONE).ptr());
+    intermediateOutputNodeIds.emplace_back(
+        invariantGraph()
+            .retrieveIntVarNode(
+                std::make_shared<SearchDomain>(
+                    0, static_cast<Int>(staticInputVarNodes().size())),
+                DomainType::DOM_NONE)
+            .ptr());
 
-    violationVarNodeIds.emplace_back(invariantGraph().retrieveBoolVarNode().ptr());
+    violationVarNodeIds.emplace_back(
+        invariantGraph().retrieveBoolVarNode().ptr());
 
     invariantGraph().addInvariantNode(std::make_shared<IntRelNode>(
         invariantGraph(), outputVarNode(i), RelationType::REL_TYPE_EQ,
@@ -188,7 +194,8 @@ bool GlobalCardinalityClosedNode::replace() {
   }
 
   for (const auto& input : staticInputVarNodes()) {
-    violationVarNodeIds.emplace_back(invariantGraph().retrieveBoolVarNode().ptr());
+    violationVarNodeIds.emplace_back(
+        invariantGraph().retrieveBoolVarNode().ptr());
 
     invariantGraph().addInvariantNode(std::make_shared<SetInNode>(
         invariantGraph(), *input, std::vector<Int>(_cover),

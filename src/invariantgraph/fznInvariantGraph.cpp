@@ -101,12 +101,16 @@ void FznInvariantGraph::build(const fznparser::Model& model) {
     if (_objectiveVarNode == nullptr) {
       if (std::holds_alternative<std::shared_ptr<fznparser::BoolVar>>(
               modelObjective)) {
-        _objectiveVarNode = retrieveVarNode(
-            *std::get<std::shared_ptr<fznparser::BoolVar>>(modelObjective)).ptr();
+        _objectiveVarNode =
+            retrieveVarNode(
+                *std::get<std::shared_ptr<fznparser::BoolVar>>(modelObjective))
+                .ptr();
       } else if (std::holds_alternative<std::shared_ptr<fznparser::IntVar>>(
                      modelObjective)) {
-        _objectiveVarNode = retrieveVarNode(
-            *std::get<std::shared_ptr<fznparser::IntVar>>(modelObjective)).ptr();
+        _objectiveVarNode =
+            retrieveVarNode(
+                *std::get<std::shared_ptr<fznparser::IntVar>>(modelObjective))
+                .ptr();
       } else {
         throw FznException("Objective variable is not a BoolVar or IntVar");
       }
@@ -121,8 +125,7 @@ void FznInvariantGraph::build(const fznparser::Model& model) {
   }
 }
 
-VarNode& FznInvariantGraph::retrieveVarNode(
-    const fznparser::BoolVar& var) {
+VarNode& FznInvariantGraph::retrieveVarNode(const fznparser::BoolVar& var) {
   std::shared_ptr<VarNode> vNode{nullptr};
   if (var.isFixed()) {
     vNode = var.identifier().empty()
@@ -150,14 +153,12 @@ VarNode& FznInvariantGraph::retrieveVarNode(
   return retrieveVarNode(*ptr);
 }
 
-VarNode& FznInvariantGraph::retrieveVarNode(
-    const fznparser::BoolArg& arg) {
+VarNode& FznInvariantGraph::retrieveVarNode(const fznparser::BoolArg& arg) {
   return arg.isParameter() ? retrieveBoolVarNode(arg.parameter())
                            : retrieveVarNode(arg.var());
 }
 
-VarNode& FznInvariantGraph::retrieveVarNode(
-    const fznparser::IntVar& var) {
+VarNode& FznInvariantGraph::retrieveVarNode(const fznparser::IntVar& var) {
   std::shared_ptr<VarNode> vNode{nullptr};
   if (var.isFixed()) {
     vNode = var.identifier().empty()
@@ -165,11 +166,12 @@ VarNode& FznInvariantGraph::retrieveVarNode(
                 : retrieveIntVarNode(var.lowerBound(), var.identifier()).ptr();
   } else if (!var.identifier().empty()) {
     vNode = retrieveIntVarNode(
-        var.domain().isInterval()
-            ? std::make_shared<SearchDomain>(var.domain().lowerBound(),
-                                             var.domain().upperBound())
-            : std::make_shared<SearchDomain>(var.domain().elements()),
-        var.identifier(), domainType(var)).ptr();
+                var.domain().isInterval()
+                    ? std::make_shared<SearchDomain>(var.domain().lowerBound(),
+                                                     var.domain().upperBound())
+                    : std::make_shared<SearchDomain>(var.domain().elements()),
+                var.identifier(), domainType(var))
+                .ptr();
   } else {
     throw FznException(
         "Input IntVar must be a parameter or have an identifier");
@@ -190,8 +192,7 @@ VarNode& FznInvariantGraph::retrieveVarNode(
   return retrieveVarNode(*ptr);
 }
 
-VarNode& FznInvariantGraph::retrieveVarNode(
-    const fznparser::IntArg& arg) {
+VarNode& FznInvariantGraph::retrieveVarNode(const fznparser::IntArg& arg) {
   return arg.isParameter() ? retrieveIntVarNode(arg.parameter())
                            : retrieveVarNode(arg.var());
 }
@@ -207,7 +208,8 @@ std::vector<std::shared_ptr<VarNode>> FznInvariantGraph::retrieveVarNodes(
             ? retrieveBoolVarNode(std::get<bool>(array->at(i))).ptr()
             : retrieveVarNode(
                   std::get<std::shared_ptr<const fznparser::BoolVar>>(
-                      array->at(i))).ptr());
+                      array->at(i)))
+                  .ptr());
   }
 
   for (const auto& vNode : varNodes) {
@@ -234,7 +236,8 @@ std::vector<std::shared_ptr<VarNode>> FznInvariantGraph::retrieveVarNodes(
             ? retrieveIntVarNode(std::get<Int>(array->at(i))).ptr()
             : retrieveVarNode(
                   std::get<std::shared_ptr<const fznparser::IntVar>>(
-                      array->at(i))).ptr());
+                      array->at(i)))
+                  .ptr());
   }
 
   for (const auto& vNode : varNodes) {

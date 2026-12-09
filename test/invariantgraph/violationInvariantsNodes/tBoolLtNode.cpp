@@ -134,8 +134,8 @@ TEST_P(BoolLtNodeTestFixture, propagation) {
   }
 
   std::vector<propagation::VarViewId> inputVarIds;
-  for (const auto& vNode :
-       std::array<std::shared_ptr<VarNode>, 2>{varNode(aVar).ptr(), varNode(bVar).ptr()}) {
+  for (const auto& vNode : std::array<std::shared_ptr<VarNode>, 2>{
+           varNode(aVar).ptr(), varNode(bVar).ptr()}) {
     if (!vNode->isFixed()) {
       EXPECT_NE(varId(vNode), propagation::NULL_ID);
       inputVarIds.emplace_back(varId(vNode));

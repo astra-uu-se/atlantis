@@ -20,10 +20,8 @@ IntScalarNode::IntScalarNode(InvariantGraph& graph, VarNode& staticInput,
 
 void IntScalarNode::init() {
   InvariantNode::init();
-  assert(
-      outputVarNode(0).isIntVar());
-  assert(
-      staticInputVarNode(0).isIntVar());
+  assert(outputVarNode(0).isIntVar());
+  assert(staticInputVarNode(0).isIntVar());
 }
 
 void IntScalarNode::updateState() {
@@ -32,22 +30,19 @@ void IntScalarNode::updateState() {
     return;
   }
   if (_factor == 1 && _offset == 0) {
-    invariantGraph().replaceVarNode(outputVarNode(0),
-                                    staticInputVarNode(0));
+    invariantGraph().replaceVarNode(outputVarNode(0), staticInputVarNode(0));
     setState(InvariantNodeState::SUBSUMED);
   }
 }
 bool IntScalarNode::constrainsOutput(const VarNode&) const {
   const Int a = overflow::saturatingAdd(
-      overflow::saturatingMul(staticInputVarNode(0).lowerBound(),
-                              _factor),
+      overflow::saturatingMul(staticInputVarNode(0).lowerBound(), _factor),
       _offset);
   const Int b = overflow::saturatingAdd(
-      overflow::saturatingMul(staticInputVarNode(0).upperBound(),
-                              _factor),
+      overflow::saturatingMul(staticInputVarNode(0).upperBound(), _factor),
       _offset);
   return !outputVarNode(0).constDomain()->contains(std::min(a, b),
-                                                           std::max(a, b));
+                                                   std::max(a, b));
 }
 
 bool IntScalarNode::canBeReplaced() const {
@@ -56,8 +51,7 @@ bool IntScalarNode::canBeReplaced() const {
     return false;
   }
 
-  return staticInputVarNode(0).staticInputTo().size() ==
-             1 &&
+  return staticInputVarNode(0).staticInputTo().size() == 1 &&
          staticInputVarNode(0).definingNodes().empty() &&
          !outputVarNode(0).staticInputTo().empty();
 }
@@ -67,8 +61,8 @@ bool IntScalarNode::replace() {
     return false;
   }
   invariantGraph().addInvariantNode(std::make_shared<IntScalarNode>(
-      invariantGraph(), outputVarNode(0), staticInputVarNode(0),
-      _factor, overflow::saturatingSub(0, _offset)));
+      invariantGraph(), outputVarNode(0), staticInputVarNode(0), _factor,
+      overflow::saturatingSub(0, _offset)));
   return true;
 }
 
@@ -101,8 +95,8 @@ std::ostream& IntScalarNode::dotLangEdges(std::ostream& o) const {
            : ((_offset < 0 ? "- " : "+ ") + std::to_string(std::abs(_offset))));
 
   return o << reinterpret_cast<size_t>(&staticInputVarNode(0)) << " -> "
-           << reinterpret_cast<size_t>(&outputVarNode(0)) << "[label=\"" << label << "\"];"
-           << std::endl;
+           << reinterpret_cast<size_t>(&outputVarNode(0)) << "[label=\""
+           << label << "\"];" << std::endl;
 }
 
 std::string IntScalarNode::dotLangIdentifier() const { return ""; }

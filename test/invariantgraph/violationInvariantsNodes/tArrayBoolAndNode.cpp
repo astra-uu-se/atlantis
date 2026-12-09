@@ -72,8 +72,7 @@ class ArrayBoolAndNodeTestFixture : public NodeTestBase<ArrayBoolAndNode> {
       createInvariantNode(*_invariantGraph, varNodes(inputVars),
                           varNode(reifiedVar.identifier));
     } else {
-      createInvariantNode(*_invariantGraph, varNodes(inputVars),
-                          shouldHold());
+      createInvariantNode(*_invariantGraph, varNodes(inputVars), shouldHold());
     }
   }
 };

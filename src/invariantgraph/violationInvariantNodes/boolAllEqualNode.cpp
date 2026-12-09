@@ -24,20 +24,21 @@ namespace atlantis::invariantgraph {
 BoolAllEqualNode::BoolAllEqualNode(InvariantGraph& graph, VarNode& a,
                                    VarNode& b, VarNode& r,
                                    const bool breaksCycle)
-    : BoolAllEqualNode(graph, std::vector<std::shared_ptr<VarNode>>{a.ptr(), b.ptr()}, r,
-                       breaksCycle) {}
+    : BoolAllEqualNode(graph,
+                       std::vector<std::shared_ptr<VarNode>>{a.ptr(), b.ptr()},
+                       r, breaksCycle) {}
 
 BoolAllEqualNode::BoolAllEqualNode(InvariantGraph& graph, VarNode& a,
                                    VarNode& b, const bool shouldHold,
                                    const bool breaksCycle)
-    : BoolAllEqualNode(graph, std::vector<std::shared_ptr<VarNode>>{a.ptr(), b.ptr()},
+    : BoolAllEqualNode(graph,
+                       std::vector<std::shared_ptr<VarNode>>{a.ptr(), b.ptr()},
                        shouldHold, breaksCycle) {}
 
 BoolAllEqualNode::BoolAllEqualNode(InvariantGraph& graph,
                                    std::vector<std::shared_ptr<VarNode>>&& vars,
                                    VarNode& r, const bool breaksCycle)
-    : InvariantNode(graph, std::move(vars), r),
-      _breaksCycle(breaksCycle) {}
+    : InvariantNode(graph, std::move(vars), r), _breaksCycle(breaksCycle) {}
 
 BoolAllEqualNode::BoolAllEqualNode(InvariantGraph& graph,
                                    std::vector<std::shared_ptr<VarNode>>&& vars,
@@ -48,12 +49,12 @@ BoolAllEqualNode::BoolAllEqualNode(InvariantGraph& graph,
 
 void BoolAllEqualNode::init() {
   InvariantNode::init();
-  assert(
-      !isReified() ||
-      !reifiedViolationNode()->isIntVar());
-  assert(std::ranges::none_of(
-      staticInputVarNodes().begin(), staticInputVarNodes().end(),
-      [&](const std::shared_ptr<VarNode>& vNode) { return vNode->isIntVar(); }));
+  assert(!isReified() || !reifiedViolationNode()->isIntVar());
+  assert(std::ranges::none_of(staticInputVarNodes().begin(),
+                              staticInputVarNodes().end(),
+                              [&](const std::shared_ptr<VarNode>& vNode) {
+                                return vNode->isIntVar();
+                              }));
 }
 
 void BoolAllEqualNode::postConstraint() {
@@ -68,9 +69,9 @@ void BoolAllEqualNode::postConstraint() {
           staticInputVarNode(1).constraintVarId(),
           reifiedViolationNode()->constraintVarId());
     } else {
-      constraintSolver().bool_eq(
-          staticInputVarNode(0).constraintVarId(),
-          staticInputVarNode(1).constraintVarId(), shouldHold());
+      constraintSolver().bool_eq(staticInputVarNode(0).constraintVarId(),
+                                 staticInputVarNode(1).constraintVarId(),
+                                 shouldHold());
     }
     return;
   }
@@ -105,8 +106,7 @@ void BoolAllEqualNode::updateState() {
 
   for (const auto& vNode : staticInputVarNodes()) {
     if (vNode->isFixed()) {
-      assert(!_fixedVal.has_value() ||
-             *_fixedVal == vNode->lowerBound() ||
+      assert(!_fixedVal.has_value() || *_fixedVal == vNode->lowerBound() ||
              (!isReified() && !shouldHold()));
       _fixedVal = vNode->lowerBound();
       varsToRemove.emplace_back(vNode);
@@ -147,8 +147,7 @@ bool BoolAllEqualNode::replace() {
                                       staticInputVarNode(0));
     } else {
       invariantGraph().addInvariantNode(std::make_shared<BoolNotNode>(
-          invariantGraph(), staticInputVarNode(0),
-          *reifiedViolationNode()));
+          invariantGraph(), staticInputVarNode(0), *reifiedViolationNode()));
     }
     return true;
   }
@@ -164,8 +163,8 @@ bool BoolAllEqualNode::replace() {
   assert(staticInputVarNodes().size() == 2);
   assert(!shouldHold());
   invariantGraph().addInvariantNode(std::make_shared<BoolRelNode>(
-      invariantGraph(), staticInputVarNode(0),
-      RelationType::REL_TYPE_NE, *staticInputVarNodes().back(), true));
+      invariantGraph(), staticInputVarNode(0), RelationType::REL_TYPE_NE,
+      *staticInputVarNodes().back(), true));
   return true;
 }
 

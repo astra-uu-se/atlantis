@@ -53,27 +53,29 @@ GlobalCardinalityLowUpNode::GlobalCardinalityLowUpNode(
 
 void GlobalCardinalityLowUpNode::init() {
   InvariantNode::init();
-  assert(
-      !isReified() ||
-      reifiedViolationNode() != nullptr);
-  assert(std::ranges::all_of(
-      outputVarNodes().begin() + (isReified() ? 1 : 0), outputVarNodes().end(),
-      [&](const std::shared_ptr<VarNode>& vNode) { return vNode->isIntVar(); }));
-  assert(std::ranges::all_of(
-      staticInputVarNodes().begin(), staticInputVarNodes().end(),
-      [&](const std::shared_ptr<VarNode>& vNode) { return vNode->isIntVar(); }));
+  assert(!isReified() || reifiedViolationNode() != nullptr);
+  assert(std::ranges::all_of(outputVarNodes().begin() + (isReified() ? 1 : 0),
+                             outputVarNodes().end(),
+                             [&](const std::shared_ptr<VarNode>& vNode) {
+                               return vNode->isIntVar();
+                             }));
+  assert(std::ranges::all_of(staticInputVarNodes().begin(),
+                             staticInputVarNodes().end(),
+                             [&](const std::shared_ptr<VarNode>& vNode) {
+                               return vNode->isIntVar();
+                             }));
 }
 
 void GlobalCardinalityLowUpNode::postConstraint() {
   InvariantNode::postConstraint();
   if (isReified()) {
     return constraintSolver().fzn_global_cardinality_low_up_reif(
-        toConstraintVarIds(staticInputVarNodes()),
-        _cover, _low, _up, reifiedViolationNode()->constraintVarId());
+        toConstraintVarIds(staticInputVarNodes()), _cover, _low, _up,
+        reifiedViolationNode()->constraintVarId());
   }
   constraintSolver().fzn_global_cardinality_low_up(
-      toConstraintVarIds(staticInputVarNodes()), _cover,
-      _low, _up, shouldHold());
+      toConstraintVarIds(staticInputVarNodes()), _cover, _low, _up,
+      shouldHold());
 }
 
 void GlobalCardinalityLowUpNode::updateState() {
@@ -92,8 +94,7 @@ void GlobalCardinalityLowUpNode::updateState() {
   }
 
   if (!shouldHold()) {
-    const auto bounds =
-        gccBounds(staticInputVarNodes(), _cover);
+    const auto bounds = gccBounds(staticInputVarNodes(), _cover);
     assert(bounds.size() == _cover.size());
     for (size_t i = 0; i < bounds.size(); i++) {
       if (bounds[i].second < _low[i] || _up[i] < bounds[i].first) {
@@ -104,7 +105,8 @@ void GlobalCardinalityLowUpNode::updateState() {
   }
 
   // Note that gccUpdateStates modifies the values in _low and _up
-  const auto [varsToRemove, coverIndicesToRemove] = gccUpdateState(staticInputVarNodes(), _cover, _low, _up);
+  const auto [varsToRemove, coverIndicesToRemove] =
+      gccUpdateState(staticInputVarNodes(), _cover, _low, _up);
 
   for (Int i = static_cast<Int>(coverIndicesToRemove->size()) - 1; i >= 0;
        --i) {
@@ -128,7 +130,7 @@ void GlobalCardinalityLowUpNode::registerOutputVars(
     if (!shouldHold()) {
       mapping.setIntermediateId(
           ptr(), solver.makeIntVar(
-                    0, 0, static_cast<Int>(staticInputVarNodes().size())));
+                     0, 0, static_cast<Int>(staticInputVarNodes().size())));
       setViolationVarId(solver.makeIntView<propagation::NotEqualConst>(
                             solver, mapping.intermediateId(ptr()), 0),
                         mapping);

@@ -59,9 +59,12 @@ bool fzn_global_cardinality_reif(
   outputVarNodes.reserve(counts->size());
   binaryOutputVarNodeIds.reserve(counts->size());
   for (size_t i = 0; i < counts->size(); ++i) {
-    outputVarNodes.emplace_back(graph.retrieveIntVarNode(
-        std::make_shared<SearchDomain>(0, static_cast<Int>(inputs->size())),
-        DomainType::DOM_NONE).ptr());
+    outputVarNodes.emplace_back(
+        graph
+            .retrieveIntVarNode(std::make_shared<SearchDomain>(
+                                    0, static_cast<Int>(inputs->size())),
+                                DomainType::DOM_NONE)
+            .ptr());
     binaryOutputVarNodeIds.emplace_back(graph.retrieveBoolVarNode().ptr());
   }
 

@@ -21,8 +21,7 @@ class IntAllEqualNodeTestFixture : public NodeTestBase<IntAllEqualNode> {
       bool allSameVarNodeId = true;
       for (size_t i = 0; i < inputVars.size(); ++i) {
         for (size_t j = i + 1; j < inputVars.size(); ++j) {
-          if (varNode(inputVars.at(i)) !=
-              varNode(inputVars.at(j))) {
+          if (varNode(inputVars.at(i)) != varNode(inputVars.at(j))) {
             allSameVarNodeId = false;
             break;
           }
@@ -52,8 +51,7 @@ class IntAllEqualNodeTestFixture : public NodeTestBase<IntAllEqualNode> {
     bool allSameVarNodeId = true;
     for (size_t i = 0; i < inputVars.size(); ++i) {
       for (size_t j = i + 1; j < inputVars.size(); ++j) {
-        if (varNode(inputVars.at(i)) !=
-            varNode(inputVars.at(j))) {
+        if (varNode(inputVars.at(i)) != varNode(inputVars.at(j))) {
           allSameVarNodeId = false;
           break;
         }

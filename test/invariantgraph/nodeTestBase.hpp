@@ -126,7 +126,7 @@ class NodeTestBase : public ::testing::TestWithParam<ParamData> {
       const std::vector<std::string>& vars) {
     std::vector<std::shared_ptr<VarNode>> nodes;
     nodes.reserve(vars.size());
-    for (const auto & var : vars) {
+    for (const auto& var : vars) {
       nodes.emplace_back(varNode(var).ptr());
     }
     return nodes;
@@ -148,7 +148,7 @@ class NodeTestBase : public ::testing::TestWithParam<ParamData> {
       const std::vector<Var>& vars) {
     std::vector<std::shared_ptr<VarNode>> nodes;
     nodes.reserve(vars.size());
-    for (const auto & var : vars) {
+    for (const auto& var : vars) {
       nodes.emplace_back(varNode(var).ptr());
     }
     return nodes;
@@ -214,8 +214,7 @@ class NodeTestBase : public ::testing::TestWithParam<ParamData> {
     return _invariantGraph->varNode(identifier);
   }
 
-  [[nodiscard]] const VarNode& varNode(
-      const std::string& identifier) const {
+  [[nodiscard]] const VarNode& varNode(const std::string& identifier) const {
     return _invariantGraph->varNodeConst(identifier);
   }
 
@@ -239,15 +238,14 @@ class NodeTestBase : public ::testing::TestWithParam<ParamData> {
   }
 
   [[nodiscard]] propagation::VarViewId varId(const VarNode& varNode) const {
-    return _solverMapping == nullptr
-               ? propagation::VAR_VIEW_NULL_ID
-               : _solverMapping->solverId(varNode);
+    return _solverMapping == nullptr ? propagation::VAR_VIEW_NULL_ID
+                                     : _solverMapping->solverId(varNode);
   }
 
-  [[nodiscard]] propagation::VarViewId varId(const std::shared_ptr<const VarNode>& varNode) const {
-    return _solverMapping == nullptr
-               ? propagation::VAR_VIEW_NULL_ID
-               : _solverMapping->solverId(varNode);
+  [[nodiscard]] propagation::VarViewId varId(
+      const std::shared_ptr<const VarNode>& varNode) const {
+    return _solverMapping == nullptr ? propagation::VAR_VIEW_NULL_ID
+                                     : _solverMapping->solverId(varNode);
   }
 
   [[nodiscard]] std::vector<propagation::VarViewId> varIds(
@@ -279,7 +277,8 @@ class NodeTestBase : public ::testing::TestWithParam<ParamData> {
     if (solverWasClosed) {
       _solver->open();
     }
-    for (const std::shared_ptr<VarNode>& varNode : invNode().staticInputVarNodes()) {
+    for (const std::shared_ptr<VarNode>& varNode :
+         invNode().staticInputVarNodes()) {
       if (visited.contains(varNode)) {
         EXPECT_NE(varId(varNode), propagation::NULL_ID);
       } else {
@@ -295,7 +294,8 @@ class NodeTestBase : public ::testing::TestWithParam<ParamData> {
       }
       EXPECT_NE(varId(varNode), propagation::NULL_ID);
     }
-    for (const std::shared_ptr<VarNode>& varNode : invNode().dynamicInputVarNodes()) {
+    for (const std::shared_ptr<VarNode>& varNode :
+         invNode().dynamicInputVarNodes()) {
       if (visited.contains(varNode)) {
         EXPECT_NE(varId(varNode), propagation::NULL_ID);
       } else {
@@ -317,11 +317,9 @@ class NodeTestBase : public ::testing::TestWithParam<ParamData> {
     }
   }
 
-  [[nodiscard]] propagation::VarViewId solverVarId(
-      const VarNode& vNode) const {
-    return _solverMapping == nullptr
-               ? propagation::VAR_VIEW_NULL_ID
-               : _solverMapping->solverId(vNode);
+  [[nodiscard]] propagation::VarViewId solverVarId(const VarNode& vNode) const {
+    return _solverMapping == nullptr ? propagation::VAR_VIEW_NULL_ID
+                                     : _solverMapping->solverId(vNode);
   }
 
   [[nodiscard]] propagation::VarViewId solverVarId(
@@ -330,7 +328,8 @@ class NodeTestBase : public ::testing::TestWithParam<ParamData> {
     return solverVarId(*vNode);
   }
 
-  void expectInputsRegistered(const std::shared_ptr<const InvariantNode>& invNode) {
+  void expectInputsRegistered(
+      const std::shared_ptr<const InvariantNode>& invNode) {
     return expectInputsRegistered(*invNode);
   }
 
@@ -357,15 +356,15 @@ class NodeTestBase : public ::testing::TestWithParam<ParamData> {
     }
   }
 
-  static void expectInputTo(const std::shared_ptr<const InvariantNode>& invNode) {
+  static void expectInputTo(
+      const std::shared_ptr<const InvariantNode>& invNode) {
     return expectInputTo(*invNode);
   }
 
   static void expectInputTo(const InvariantNode& invNode) {
     for (const auto& vNode : invNode.staticInputVarNodes()) {
       bool found = false;
-      for (const auto& otherInvNode :
-           vNode->staticInputTo()) {
+      for (const auto& otherInvNode : vNode->staticInputTo()) {
         if (otherInvNode.get() == &invNode) {
           found = true;
           break;
@@ -385,7 +384,8 @@ class NodeTestBase : public ::testing::TestWithParam<ParamData> {
     }
   }
 
-  static void expectOutputOf(const std::shared_ptr<const InvariantNode>& invNode) {
+  static void expectOutputOf(
+      const std::shared_ptr<const InvariantNode>& invNode) {
     return expectOutputOf(*invNode);
   }
 

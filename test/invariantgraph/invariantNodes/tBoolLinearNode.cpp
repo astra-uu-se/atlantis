@@ -22,9 +22,8 @@ class BoolLinearNodeTestFixture : public NodeTestBase<BoolLinearNode> {
         }
         if (varNode(inputVars.at(i)).isFixed() ||
             varId(inputVars.at(i)) == propagation::NULL_ID) {
-          sum += varNode(inputVars.at(i)).inDomain(bool{true})
-                     ? coeffs.at(i)
-                     : 0;
+          sum +=
+              varNode(inputVars.at(i)).inDomain(bool{true}) ? coeffs.at(i) : 0;
         } else {
           sum += _solver->currentValue(varId(inputVars.at(i))) == 0
                      ? coeffs.at(i)
@@ -39,8 +38,7 @@ class BoolLinearNodeTestFixture : public NodeTestBase<BoolLinearNode> {
         continue;
       }
       EXPECT_TRUE(varNode(inputVars.at(i)).isFixed());
-      sum +=
-          varNode(inputVars.at(i)).inDomain(bool{true}) ? coeffs.at(i) : 0;
+      sum += varNode(inputVars.at(i)).inDomain(bool{true}) ? coeffs.at(i) : 0;
     }
     return sum;
   }

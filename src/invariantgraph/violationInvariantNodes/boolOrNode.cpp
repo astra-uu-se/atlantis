@@ -13,31 +13,31 @@ namespace atlantis::invariantgraph {
 
 BoolOrNode::BoolOrNode(InvariantGraph& graph, VarNode& a, VarNode& b,
                        VarNode& r)
-    : InvariantNode(graph, std::vector<std::shared_ptr<VarNode>>{a.ptr(), b.ptr()},
-                             r) {}
+    : InvariantNode(
+          graph, std::vector<std::shared_ptr<VarNode>>{a.ptr(), b.ptr()}, r) {}
 
 BoolOrNode::BoolOrNode(InvariantGraph& graph, VarNode& a, VarNode& b,
                        const bool shouldHold)
-    : InvariantNode(graph, std::vector<std::shared_ptr<VarNode>>{a.ptr(), b.ptr()},
-                             shouldHold) {}
+    : InvariantNode(graph,
+                    std::vector<std::shared_ptr<VarNode>>{a.ptr(), b.ptr()},
+                    shouldHold) {}
 
 void BoolOrNode::init() {
   InvariantNode::init();
-  assert(
-      !isReified() ||
-      !reifiedViolationNode()->isIntVar());
-  assert(std::ranges::none_of(
-      staticInputVarNodes().begin(), staticInputVarNodes().end(),
-      [&](const std::shared_ptr<VarNode>& vNode) { return vNode->isIntVar(); }));
+  assert(!isReified() || !reifiedViolationNode()->isIntVar());
+  assert(std::ranges::none_of(staticInputVarNodes().begin(),
+                              staticInputVarNodes().end(),
+                              [&](const std::shared_ptr<VarNode>& vNode) {
+                                return vNode->isIntVar();
+                              }));
 }
 
 void BoolOrNode::postConstraint() {
   InvariantNode::postConstraint();
   if (isReified()) {
-    constraintSolver().bool_or_reif(
-        staticInputVarNode(0).constraintVarId(),
-        staticInputVarNode(1).constraintVarId(),
-        reifiedViolationNode()->constraintVarId());
+    constraintSolver().bool_or_reif(staticInputVarNode(0).constraintVarId(),
+                                    staticInputVarNode(1).constraintVarId(),
+                                    reifiedViolationNode()->constraintVarId());
   } else {
     constraintSolver().bool_or(staticInputVarNode(0).constraintVarId(),
                                staticInputVarNode(1).constraintVarId(),
@@ -51,18 +51,14 @@ void BoolOrNode::updateState() {
     return;
   }
   if (shouldHold()) {
-    const bool alwaysHolds =
-        (a().isFixed() &&
-         a().inDomain(bool{true})) ||
-        (b().isFixed() && b().inDomain(bool{true}));
+    const bool alwaysHolds = (a().isFixed() && a().inDomain(bool{true})) ||
+                             (b().isFixed() && b().inDomain(bool{true}));
     if (alwaysHolds) {
       setState(InvariantNodeState::SUBSUMED);
     }
   } else {
-    const bool alwaysHolds = a().isFixed() &&
-                             a().inDomain(bool{false}) &&
-                             b().isFixed() &&
-                             b().inDomain(bool{false});
+    const bool alwaysHolds = a().isFixed() && a().inDomain(bool{false}) &&
+                             b().isFixed() && b().inDomain(bool{false});
     if (alwaysHolds) {
       setState(InvariantNodeState::SUBSUMED);
     }

@@ -70,21 +70,20 @@ void TableInNode::postConstraint() {
   if (isReified()) {
     if (_isBoolTable) {
       return constraintSolver().fzn_table_bool_reif(
-          toConstraintVarIds(staticInputVarNodes()),
-          _table, reifiedViolationNode()->constraintVarId());
+          toConstraintVarIds(staticInputVarNodes()), _table,
+          reifiedViolationNode()->constraintVarId());
     }
     return constraintSolver().fzn_table_int_reif(
-        toConstraintVarIds(staticInputVarNodes()),
-        _table, reifiedViolationNode()->constraintVarId());
+        toConstraintVarIds(staticInputVarNodes()), _table,
+        reifiedViolationNode()->constraintVarId());
   }
   if (_isBoolTable) {
     return constraintSolver().fzn_table_bool(
-        toConstraintVarIds(staticInputVarNodes()),
-        violToBool(_table), shouldHold());
+        toConstraintVarIds(staticInputVarNodes()), violToBool(_table),
+        shouldHold());
   }
   return constraintSolver().fzn_table_int(
-      toConstraintVarIds(staticInputVarNodes()), _table,
-      shouldHold());
+      toConstraintVarIds(staticInputVarNodes()), _table, shouldHold());
 }
 
 size_t TableInNode::numCols() const { return _table.front().size(); }
@@ -238,10 +237,9 @@ bool TableInNode::replace() {
       outputs.emplace_back(staticInputVarNodes().at(c));
     }
   }
-  invariantGraph().addInvariantNode(
-      std::make_shared<TableNode>(invariantGraph(), std::move(outputs),
-                                  staticInputVarNode(inputColIndex),
-                                  std::move(_table), inputColIndex));
+  invariantGraph().addInvariantNode(std::make_shared<TableNode>(
+      invariantGraph(), std::move(outputs), staticInputVarNode(inputColIndex),
+      std::move(_table), inputColIndex));
   return true;
 }
 

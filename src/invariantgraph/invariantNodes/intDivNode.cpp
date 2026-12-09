@@ -19,7 +19,8 @@ namespace atlantis::invariantgraph {
 
 IntDivNode::IntDivNode(InvariantGraph& graph, VarNode& numerator,
                        VarNode& denominator, VarNode& quotient)
-    : InvariantNode(graph, {quotient.ptr()}, {numerator.ptr(), denominator.ptr()}) {}
+    : InvariantNode(graph, {quotient.ptr()},
+                    {numerator.ptr(), denominator.ptr()}) {}
 
 void IntDivNode::init() {
   InvariantNode::init();
@@ -67,12 +68,9 @@ void IntDivNode::updateState() {
 
 bool IntDivNode::canBeReplaced() const {
   return state() == InvariantNodeState::ACTIVE &&
-         ((denominator().isFixed() &&
-           denominator().lowerBound() == 1) ||
-          ((!numerator().isFixed() ||
-            !denominator().isFixed()) &&
-           quotient().isFixed() &&
-           quotient().lowerBound() == 0));
+         ((denominator().isFixed() && denominator().lowerBound() == 1) ||
+          ((!numerator().isFixed() || !denominator().isFixed()) &&
+           quotient().isFixed() && quotient().lowerBound() == 0));
 }
 
 bool IntDivNode::replace() {
@@ -84,8 +82,7 @@ bool IntDivNode::replace() {
     invariantGraph().replaceVarNode(quotient(), numerator());
     return true;
   }
-  assert((!numerator().isFixed() || !dNode.isFixed()) &&
-         quotient().isFixed() &&
+  assert((!numerator().isFixed() || !dNode.isFixed()) && quotient().isFixed() &&
          quotient().lowerBound() == 0);
   if (!numerator().isFixed() && !dNode.isFixed()) {
     if (numerator().lowerBound() >= 0 && dNode.lowerBound() >= 0) {
@@ -115,7 +112,8 @@ bool IntDivNode::replace() {
       assert(numerator().lowerBound() < 0);
       auto& nAbs =
           invariantGraph().retrieveIntVarNode(std::make_shared<SearchDomain>(
-              0, std::max(numerator().upperBound(), -numerator().lowerBound())));
+              0,
+              std::max(numerator().upperBound(), -numerator().lowerBound())));
       invariantGraph().addInvariantNode(
           std::make_shared<IntAbsNode>(invariantGraph(), numerator(), nAbs));
       invariantGraph().addInvariantNode(std::make_shared<IntRelNode>(
@@ -140,10 +138,12 @@ bool IntDivNode::replace() {
   }
   if (!numerator().isFixed()) {
     assert(dNode.isFixed());
-    assert(dNode.lowerBound() > 0 ? -dNode.lowerBound() < numerator().lowerBound()
-                                  : dNode.lowerBound() < numerator().lowerBound());
-    assert(dNode.lowerBound() < 0 ? -dNode.lowerBound() > numerator().upperBound()
-                                  : dNode.lowerBound() > numerator().upperBound());
+    assert(dNode.lowerBound() > 0
+               ? -dNode.lowerBound() < numerator().lowerBound()
+               : dNode.lowerBound() < numerator().lowerBound());
+    assert(dNode.lowerBound() < 0
+               ? -dNode.lowerBound() > numerator().upperBound()
+               : dNode.lowerBound() > numerator().upperBound());
     return true;
   }
   assert(!dNode.isFixed());
@@ -169,16 +169,15 @@ void IntDivNode::registerNode(propagation::SolverBase& solver,
                               SolverMapping& mapping) const {
   assert(mapping.solverId(quotient()) != propagation::NULL_ID);
   assert(mapping.solverId(quotient()).isVar());
-  assert(denominator().lowerBound() != 0 ||
-         denominator().upperBound() != 0);
+  assert(denominator().lowerBound() != 0 || denominator().upperBound() != 0);
   const propagation::VarViewId denominatorSolverId =
       mapping.solverId(denominator());
   if (denominatorSolverId.isVar() &&
       solver.lowerBound(denominatorSolverId) == 0 &&
       solver.upperBound(denominatorSolverId) == 0) {
     solver.updateBounds(static_cast<propagation::VarId>(denominatorSolverId),
-                        denominator().lowerBound(),
-                        denominator().upperBound(), true);
+                        denominator().lowerBound(), denominator().upperBound(),
+                        true);
   }
 
   solver.makeInvariant<propagation::IntDiv>(
@@ -202,9 +201,7 @@ VarNode& IntDivNode::numerator() noexcept {
 VarNode& IntDivNode::denominator() noexcept {
   return *staticInputVarNodes().back();
 }
-VarNode& IntDivNode::quotient() noexcept {
-  return *outputVarNodes().front();
-}
+VarNode& IntDivNode::quotient() noexcept { return *outputVarNodes().front(); }
 
 std::string IntDivNode::dotLangIdentifier() const { return "int_div"; }
 

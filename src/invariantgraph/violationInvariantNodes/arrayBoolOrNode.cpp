@@ -16,13 +16,15 @@ namespace atlantis::invariantgraph {
 
 ArrayBoolOrNode::ArrayBoolOrNode(InvariantGraph& graph, VarNode& a, VarNode& b,
                                  VarNode& reified)
-    : InvariantNode(graph, std::vector<std::shared_ptr<VarNode>>{a.ptr(), b.ptr()},
-                             reified) {}
+    : InvariantNode(graph,
+                    std::vector<std::shared_ptr<VarNode>>{a.ptr(), b.ptr()},
+                    reified) {}
 
 ArrayBoolOrNode::ArrayBoolOrNode(InvariantGraph& graph, VarNode& a, VarNode& b,
                                  const bool shouldHold)
-    : InvariantNode(graph, std::vector<std::shared_ptr<VarNode>>{a.ptr(), b.ptr()},
-                             shouldHold) {}
+    : InvariantNode(graph,
+                    std::vector<std::shared_ptr<VarNode>>{a.ptr(), b.ptr()},
+                    shouldHold) {}
 
 ArrayBoolOrNode::ArrayBoolOrNode(InvariantGraph& graph,
                                  std::vector<std::shared_ptr<VarNode>>&& inputs,
@@ -46,13 +48,11 @@ void ArrayBoolOrNode::init() {
 void ArrayBoolOrNode::postConstraint() {
   InvariantNode::postConstraint();
   if (isReified()) {
-    constraintSolver().array_bool_or(
-        toConstraintVarIds(staticInputVarNodes()),
-        reifiedViolationNode()->constraintVarId());
+    constraintSolver().array_bool_or(toConstraintVarIds(staticInputVarNodes()),
+                                     reifiedViolationNode()->constraintVarId());
   } else {
-    constraintSolver().array_bool_or(
-        toConstraintVarIds(staticInputVarNodes()),
-        shouldHold());
+    constraintSolver().array_bool_or(toConstraintVarIds(staticInputVarNodes()),
+                                     shouldHold());
   }
 }
 
@@ -63,14 +63,12 @@ void ArrayBoolOrNode::updateState() {
     if (shouldHold()) {
       alwaysHolds = std::ranges::any_of(
           staticInputVarNodes(), [&](const std::shared_ptr<VarNode>& vNode) {
-            return vNode->isFixed() &&
-                   vNode->inDomain(true);
+            return vNode->isFixed() && vNode->inDomain(true);
           });
     } else {
       alwaysHolds = std::ranges::all_of(
           staticInputVarNodes(), [&](const std::shared_ptr<VarNode>& vNode) {
-            return vNode->isFixed() &&
-                   vNode->inDomain(false);
+            return vNode->isFixed() && vNode->inDomain(false);
           });
     }
     if (alwaysHolds) {

@@ -18,11 +18,12 @@ IntPlusNode::IntPlusNode(InvariantGraph& graph, VarNode& a, VarNode& b,
 
 void IntPlusNode::init() {
   InvariantNode::init();
-  assert(
-      outputVarNode(0).isIntVar());
-  assert(std::ranges::all_of(
-      staticInputVarNodes().begin(), staticInputVarNodes().end(),
-      [&](const std::shared_ptr<VarNode>& vNode) { return vNode->isIntVar(); }));
+  assert(outputVarNode(0).isIntVar());
+  assert(std::ranges::all_of(staticInputVarNodes().begin(),
+                             staticInputVarNodes().end(),
+                             [&](const std::shared_ptr<VarNode>& vNode) {
+                               return vNode->isIntVar();
+                             }));
 }
 
 void IntPlusNode::postConstraint() {
@@ -54,10 +55,10 @@ void IntPlusNode::updateState() {
 }
 
 bool IntPlusNode::constrainsOutput(const VarNode&) const {
-  const Int lb = staticInputVarNode(0).lowerBound() +
-                 staticInputVarNode(1).lowerBound();
-  const Int ub = staticInputVarNode(0).upperBound() +
-                 staticInputVarNode(1).upperBound();
+  const Int lb =
+      staticInputVarNode(0).lowerBound() + staticInputVarNode(1).lowerBound();
+  const Int ub =
+      staticInputVarNode(0).upperBound() + staticInputVarNode(1).upperBound();
   return !outputVarNode(0).constDomain()->contains(lb, ub);
 }
 
@@ -72,13 +73,11 @@ bool IntPlusNode::replace() {
   }
   assert(staticInputVarNodes().size() == 1);
   if (_offset == 0) {
-    invariantGraph().replaceVarNode(outputVarNode(0),
-                                    staticInputVarNode(0));
+    invariantGraph().replaceVarNode(outputVarNode(0), staticInputVarNode(0));
     return true;
   }
   invariantGraph().addInvariantNode(std::make_shared<IntScalarNode>(
-      invariantGraph(), staticInputVarNode(0), outputVarNode(0),
-      1, _offset));
+      invariantGraph(), staticInputVarNode(0), outputVarNode(0), 1, _offset));
   return true;
 }
 
@@ -86,11 +85,10 @@ void IntPlusNode::registerOutputVars(propagation::SolverBase& solver,
                                      SolverMapping& mapping) const {
   assert(staticInputVarNodes().size() == 2);
   makeSolverVar(outputVarNode(0), solver, mapping);
-  assert(std::ranges::all_of(outputVarNodes(),
-                             [&](const std::shared_ptr<VarNode>& vNode) {
-                               return mapping.solverId(vNode) !=
-                                      propagation::NULL_ID;
-                             }));
+  assert(std::ranges::all_of(
+      outputVarNodes(), [&](const std::shared_ptr<VarNode>& vNode) {
+        return mapping.solverId(vNode) != propagation::NULL_ID;
+      }));
 }
 
 void IntPlusNode::registerNode(propagation::SolverBase& solver,

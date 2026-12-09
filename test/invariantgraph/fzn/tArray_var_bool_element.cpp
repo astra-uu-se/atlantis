@@ -33,12 +33,16 @@ class array_var_bool_elementTest : public FznTestBase {
     for (Int i = 0; i < size; i++) {
       inputs.emplace_back("b_" + std::to_string(i));
     }
-    const Int lb = true ? 0 :
-        std::vector<Int>{-1024, -1, 0, 1, 1024}.at(*rc::gen::inRange(0, 5));
+    const Int lb = true ? 0
+                        : std::vector<Int>{-1024, -1, 0, 1, 1024}.at(
+                              *rc::gen::inRange(0, 5));
     addIntArg(IntArgState::VAR, lb, size + lb - 1, idx);
 
     offset = lowerBound(idx);
-    addBoolVarArray({BoolArgState::PAR_TRUE, BoolArgState::PAR_FALSE, BoolArgState::PAR_TRUE, BoolArgState::PAR_FALSE, BoolArgState::VAR}, inputs);
+    addBoolVarArray(
+        {BoolArgState::PAR_TRUE, BoolArgState::PAR_FALSE,
+         BoolArgState::PAR_TRUE, BoolArgState::PAR_FALSE, BoolArgState::VAR},
+        inputs);
     addBoolArg(BoolArgState::FIXED_FALSE, output);
     if (useOffset) {
       addArg(offset);

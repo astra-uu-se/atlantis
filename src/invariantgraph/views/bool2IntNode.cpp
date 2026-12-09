@@ -51,8 +51,7 @@ bool Bool2IntNode::canBeReplaced() const {
   if (state() != InvariantNodeState::ACTIVE) {
     return false;
   }
-  return staticInputVarNode(0).staticInputTo().size() ==
-             1 &&
+  return staticInputVarNode(0).staticInputTo().size() == 1 &&
          staticInputVarNode(0).definingNodes().empty() &&
          !outputVarNode(0).staticInputTo().empty();
 }
@@ -61,9 +60,8 @@ bool Bool2IntNode::replace() {
   if (!canBeReplaced()) {
     return false;
   }
-  invariantGraph().addInvariantNode(
-      std::make_shared<Int2BoolNode>(invariantGraph(), outputVarNode(0),
-                                     staticInputVarNode(0)));
+  invariantGraph().addInvariantNode(std::make_shared<Int2BoolNode>(
+      invariantGraph(), outputVarNode(0), staticInputVarNode(0)));
   return true;
 }
 

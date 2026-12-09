@@ -35,25 +35,25 @@ GlobalCardinalityLowUpClosedNode::GlobalCardinalityLowUpClosedNode(
 
 void GlobalCardinalityLowUpClosedNode::init() {
   InvariantNode::init();
-  assert(
-      !isReified() ||
-      !reifiedViolationNode()->isIntVar());
+  assert(!isReified() || !reifiedViolationNode()->isIntVar());
   assert(outputVarNodes().size() <= 1);
-  assert(std::ranges::all_of(
-      staticInputVarNodes().begin(), staticInputVarNodes().end(),
-      [&](const std::shared_ptr<VarNode>& vNode) { return vNode->isIntVar(); }));
+  assert(std::ranges::all_of(staticInputVarNodes().begin(),
+                             staticInputVarNodes().end(),
+                             [&](const std::shared_ptr<VarNode>& vNode) {
+                               return vNode->isIntVar();
+                             }));
 }
 
 void GlobalCardinalityLowUpClosedNode::postConstraint() {
   InvariantNode::postConstraint();
   if (isReified()) {
     return constraintSolver().fzn_global_cardinality_low_up_closed_reif(
-        toConstraintVarIds(staticInputVarNodes()),
-        _cover, _low, _up, reifiedViolationNode()->constraintVarId());
+        toConstraintVarIds(staticInputVarNodes()), _cover, _low, _up,
+        reifiedViolationNode()->constraintVarId());
   }
   constraintSolver().fzn_global_cardinality_low_up_closed(
-      toConstraintVarIds(staticInputVarNodes()), _cover,
-      _low, _up, shouldHold());
+      toConstraintVarIds(staticInputVarNodes()), _cover, _low, _up,
+      shouldHold());
 }
 
 void GlobalCardinalityLowUpClosedNode::updateState() {
@@ -73,14 +73,12 @@ void GlobalCardinalityLowUpClosedNode::updateState() {
   }
 
   if (!shouldHold()) {
-    const bool allOverlaps =
-        gccIsClosed(staticInputVarNodes(), _cover);
+    const bool allOverlaps = gccIsClosed(staticInputVarNodes(), _cover);
     if (!allOverlaps) {
       setState(InvariantNodeState::SUBSUMED);
       return;
     }
-    const auto bounds =
-        gccBounds(staticInputVarNodes(), _cover);
+    const auto bounds = gccBounds(staticInputVarNodes(), _cover);
     assert(bounds.size() == _cover.size());
     for (size_t i = 0; i < bounds.size(); i++) {
       if (bounds[i].second < _low[i] || _up[i] < bounds[i].first) {
@@ -92,7 +90,8 @@ void GlobalCardinalityLowUpClosedNode::updateState() {
   }
 
   // Note that gccUpdateStates modifies the values in _low and _up
-  const auto [varsToRemove, coverIndicesToRemove] = gccUpdateState(staticInputVarNodes(), _cover, _low, _up);
+  const auto [varsToRemove, coverIndicesToRemove] =
+      gccUpdateState(staticInputVarNodes(), _cover, _low, _up);
 
   for (Int i = static_cast<Int>(coverIndicesToRemove->size()) - 1; i >= 0;
        --i) {
@@ -132,14 +131,16 @@ bool GlobalCardinalityLowUpClosedNode::replace() {
   violationVarNodeIds.reserve(staticInputVarNodes().size() + 1);
 
   for (const auto& input : staticInputVarNodes()) {
-    violationVarNodeIds.emplace_back(invariantGraph().retrieveBoolVarNode().ptr());
+    violationVarNodeIds.emplace_back(
+        invariantGraph().retrieveBoolVarNode().ptr());
 
     invariantGraph().addInvariantNode(std::make_shared<SetInNode>(
         invariantGraph(), *input, std::vector<Int>(_cover),
         *violationVarNodeIds.back()));
   }
 
-  violationVarNodeIds.emplace_back(invariantGraph().retrieveBoolVarNode().ptr());
+  violationVarNodeIds.emplace_back(
+      invariantGraph().retrieveBoolVarNode().ptr());
 
   invariantGraph().addInvariantNode(
       std::make_shared<GlobalCardinalityLowUpNode>(
