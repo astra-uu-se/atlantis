@@ -241,34 +241,39 @@ VarNode& InvariantGraph::varNode(const Int value) {
 }
 
 void InvariantGraph::replaceInvariantNodes() {
-  size_t invIndex = 0;
-
-  for (; invIndex < _invariantNodes.size(); ++invIndex) {
-    auto& invNode = *_invariantNodes.at(invIndex);
-    invNode.updateState();
-    if (invNode.state() == InvariantNodeState::SUBSUMED) {
-      invNode.deactivate();
-    } else if (invNode.canBeReplaced()) {
-      const bool wasReplaced = invNode.replace();
+  for (Int invIndex = static_cast<Int>(_invariantNodes.size()) - 1; invIndex >= 0; --invIndex) {
+    _invariantNodes.at(invIndex)->updateState();
+    if (_invariantNodes.at(invIndex)->state() == InvariantNodeState::SUBSUMED) {
+      _invariantNodes.at(invIndex)->deactivate();
+      std::swap(_invariantNodes.at(invIndex), _invariantNodes.back());
+      _invariantNodes.pop_back();
+    } else if (_invariantNodes.at(invIndex)->canBeReplaced()) {
+      const bool wasReplaced = _invariantNodes.at(invIndex)->replace();
       assert(wasReplaced);
       if (wasReplaced) {
-        invNode.deactivate();
+        _invariantNodes.at(invIndex)->deactivate();
+        std::swap(_invariantNodes.at(invIndex), _invariantNodes.back());
+        _invariantNodes.pop_back();
       }
     }
   }
 
+  const size_t numInvariants = _invariantNodes.size();
   for (size_t implIndex = 0; implIndex < _implicitConstraintNodes.size();
        ++implIndex) {
-    auto& implNode = *_implicitConstraintNodes.at(implIndex);
-    implNode.updateState();
-    if (implNode.state() == InvariantNodeState::SUBSUMED) {
-      implNode.deactivate();
-    } else if (implNode.canBeReplaced()) {
-      if (implNode.replace()) {
-        implNode.deactivate();
+    _implicitConstraintNodes.at(implIndex)->updateState();
+    if (_implicitConstraintNodes.at(implIndex)->state() == InvariantNodeState::SUBSUMED) {
+      _implicitConstraintNodes.at(implIndex)->deactivate();
+      std::swap(_implicitConstraintNodes.at(implIndex), _implicitConstraintNodes.back());
+      _implicitConstraintNodes.pop_back();
+    } else if (_implicitConstraintNodes.at(implIndex)->canBeReplaced()) {
+      if (_implicitConstraintNodes.at(implIndex)->replace()) {
+        _implicitConstraintNodes.at(implIndex)->deactivate();
+        std::swap(_implicitConstraintNodes.at(implIndex), _implicitConstraintNodes.back());
+        _implicitConstraintNodes.pop_back();
       }
       // Only implicit constraints were added by the replace call:
-      assert(invIndex == _invariantNodes.size());
+      assert(numInvariants == _invariantNodes.size());
     }
   }
 }
@@ -280,15 +285,15 @@ void InvariantGraph::deactivateUnusedInvariantNodes() {
   unusedOutputVars.reserve(_varNodes.size());
 
   // Find all non-objective output vars
-  for (size_t i = 0; i < _varNodes.size(); ++i) {
-    if (_varNodes[i] == _objectiveVarNode || _varNodes[i]->isOutputVar() ||
-        !_varNodes[i]->staticInputTo().empty() ||
-        !_varNodes[i]->dynamicInputTo().empty() ||
-        _varNodes[i]->definingNodes().size() != 1) {
+  for (auto & vNode : _varNodes) {
+    if (vNode == _objectiveVarNode || vNode->isOutputVar() ||
+        !vNode->staticInputTo().empty() ||
+        !vNode->dynamicInputTo().empty() ||
+        vNode->definingNodes().size() != 1) {
       continue;
     }
-    unusedOutputVars.emplace_back(_varNodes[i]);
-    onStack.emplace(_varNodes[i]);
+    unusedOutputVars.emplace_back(vNode);
+    onStack.emplace(vNode);
   }
 
   std::unordered_set<std::shared_ptr<InvariantNode>> modifiedInvariantNodes;
@@ -343,27 +348,68 @@ void InvariantGraph::deactivateUnusedInvariantNodes() {
   }
 
   // The modified invariants must be updated and potentially replaced.
-  size_t invIndex = _invariantNodes.size();
+  const Int numInvariants = static_cast<Int>(_invariantNodes.size());
   for (const auto& invNode : modifiedInvariantNodes) {
     invNode->updateState();
     if (invNode->state() == InvariantNodeState::SUBSUMED) {
       invNode->deactivate();
+      const size_t index = std::ranges::distance(_invariantNodes.begin(), std::ranges::find(_invariantNodes, invNode));
+      assert(index < _invariantNodes.size());
+      std::swap(_invariantNodes[index], _invariantNodes.back());
+      _invariantNodes.pop_back();
     } else if (invNode->canBeReplaced()) {
       [[maybe_unused]] const bool wasReplaced = invNode->replace();
       assert(wasReplaced);
       invNode->deactivate();
+      const size_t index = std::ranges::distance(_invariantNodes.begin(), std::ranges::find(_invariantNodes, invNode));
+      assert(index < _invariantNodes.size());
+      std::swap(_invariantNodes[index], _invariantNodes.back());
+      _invariantNodes.pop_back();
     }
   }
-  for (; invIndex < _invariantNodes.size(); ++invIndex) {
-    _invariantNodes[invIndex]->updateState();
-    if (_invariantNodes[invIndex]->state() == InvariantNodeState::SUBSUMED) {
-      _invariantNodes[invIndex]->deactivate();
-    } else if (_invariantNodes[invIndex]->canBeReplaced()) {
+  for (Int i = static_cast<Int>(_invariantNodes.size()) - 1; i >= numInvariants; --i) {
+    _invariantNodes[i]->updateState();
+    if (_invariantNodes[i]->state() == InvariantNodeState::SUBSUMED) {
+      _invariantNodes[i]->deactivate();
+      std::swap(_invariantNodes[i], _invariantNodes.back());
+      _invariantNodes.pop_back();
+    } else if (_invariantNodes[i]->canBeReplaced()) {
       [[maybe_unused]] const bool wasReplaced =
-          _invariantNodes[invIndex]->replace();
+          _invariantNodes[i]->replace();
       assert(wasReplaced);
-      _invariantNodes[invIndex]->deactivate();
+      _invariantNodes[i]->deactivate();
+      std::swap(_invariantNodes[i], _invariantNodes.back());
+      _invariantNodes.pop_back();
     }
+  }
+
+  for (const auto& vNode : unusedOutputVars) {
+    if (vNode->isFixed()) {
+      if (!vNode->isIntVar()) {
+        const auto iter = std::ranges::find(_boolVarNodes, vNode);
+        if (iter != _boolVarNodes.end()) {
+          continue;
+        }
+      } else {
+        const auto iter = _intVarNodeIndices.find(vNode->lowerBound());
+        if (iter != _intVarNodeIndices.end()) {
+          _intVarNodeIndices.erase(iter);
+        }
+      }
+    }
+    std::vector<std::string> keys;
+    for (const auto& [key, value] : _namedVarNodeIndices) {
+      if (*vNode == value) {
+        keys.emplace_back(key);
+      }
+    }
+    for (const auto& key : keys) {
+      assert(_namedVarNodeIndices.contains(key));
+      _namedVarNodeIndices.erase(key);
+    }
+    const size_t index = std::ranges::distance(_varNodes.begin(), std::ranges::find(_varNodes, vNode));
+    assert(index < _varNodes.size());
+    std::swap(_varNodes[index], _varNodes.back());
   }
 }
 
@@ -562,6 +608,12 @@ void InvariantGraph::replaceVarNode(VarNode& oldNode, VarNode& newNode) {
     }
   }
   newNode.setIsOutputVar(newNode.isOutputVar() || oldNode.isOutputVar());
+  const auto iter = std::ranges::find(_varNodes, oldNode.ptr());
+  assert(iter != _varNodes.end());
+  const size_t index = std::ranges::distance(_varNodes.begin(), iter);
+  assert(index < _varNodes.size());
+  std::swap(_varNodes[index], _varNodes.back());
+  _varNodes.pop_back();
 }
 
 std::shared_ptr<ImplicitConstraintNode>
