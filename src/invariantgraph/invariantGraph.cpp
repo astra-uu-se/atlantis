@@ -241,40 +241,49 @@ VarNode& InvariantGraph::varNode(const Int value) {
 }
 
 void InvariantGraph::replaceInvariantNodes() {
-  for (Int invIndex = static_cast<Int>(_invariantNodes.size()) - 1; invIndex >= 0; --invIndex) {
+  for (size_t invIndex = 0; invIndex < _invariantNodes.size();) {
     _invariantNodes.at(invIndex)->updateState();
     if (_invariantNodes.at(invIndex)->state() == InvariantNodeState::SUBSUMED) {
       _invariantNodes.at(invIndex)->deactivate();
       std::swap(_invariantNodes.at(invIndex), _invariantNodes.back());
       _invariantNodes.pop_back();
-    } else if (_invariantNodes.at(invIndex)->canBeReplaced()) {
+      continue;
+    }
+    if (_invariantNodes.at(invIndex)->canBeReplaced()) {
       const bool wasReplaced = _invariantNodes.at(invIndex)->replace();
       assert(wasReplaced);
       if (wasReplaced) {
         _invariantNodes.at(invIndex)->deactivate();
         std::swap(_invariantNodes.at(invIndex), _invariantNodes.back());
         _invariantNodes.pop_back();
+        continue;
       }
     }
+    ++invIndex;
   }
 
   const size_t numInvariants = _invariantNodes.size();
-  for (size_t implIndex = 0; implIndex < _implicitConstraintNodes.size();
-       ++implIndex) {
+  for (size_t implIndex = 0; implIndex < _implicitConstraintNodes.size();) {
     _implicitConstraintNodes.at(implIndex)->updateState();
     if (_implicitConstraintNodes.at(implIndex)->state() == InvariantNodeState::SUBSUMED) {
       _implicitConstraintNodes.at(implIndex)->deactivate();
       std::swap(_implicitConstraintNodes.at(implIndex), _implicitConstraintNodes.back());
       _implicitConstraintNodes.pop_back();
-    } else if (_implicitConstraintNodes.at(implIndex)->canBeReplaced()) {
-      if (_implicitConstraintNodes.at(implIndex)->replace()) {
+      continue;
+    }
+    if (_implicitConstraintNodes.at(implIndex)->canBeReplaced()) {
+      const bool wasReplaced =_implicitConstraintNodes.at(implIndex)->replace();
+      // Only implicit constraints were added by the replace call:
+      assert(numInvariants == _invariantNodes.size());
+      assert(wasReplaced);
+      if (wasReplaced) {
         _implicitConstraintNodes.at(implIndex)->deactivate();
         std::swap(_implicitConstraintNodes.at(implIndex), _implicitConstraintNodes.back());
         _implicitConstraintNodes.pop_back();
+        continue;
       }
-      // Only implicit constraints were added by the replace call:
-      assert(numInvariants == _invariantNodes.size());
     }
+    ++implIndex;
   }
 }
 
@@ -348,7 +357,6 @@ void InvariantGraph::deactivateUnusedInvariantNodes() {
   }
 
   // The modified invariants must be updated and potentially replaced.
-  const Int numInvariants = static_cast<Int>(_invariantNodes.size());
   for (const auto& invNode : modifiedInvariantNodes) {
     invNode->updateState();
     if (invNode->state() == InvariantNodeState::SUBSUMED) {
@@ -367,20 +375,24 @@ void InvariantGraph::deactivateUnusedInvariantNodes() {
       _invariantNodes.pop_back();
     }
   }
-  for (Int i = static_cast<Int>(_invariantNodes.size()) - 1; i >= numInvariants; --i) {
-    _invariantNodes[i]->updateState();
-    if (_invariantNodes[i]->state() == InvariantNodeState::SUBSUMED) {
-      _invariantNodes[i]->deactivate();
-      std::swap(_invariantNodes[i], _invariantNodes.back());
+  for (size_t invIndex = 0; invIndex < _invariantNodes.size();) {
+    _invariantNodes[invIndex]->updateState();
+    if (_invariantNodes[invIndex]->state() == InvariantNodeState::SUBSUMED) {
+      _invariantNodes[invIndex]->deactivate();
+      std::swap(_invariantNodes[invIndex], _invariantNodes.back());
       _invariantNodes.pop_back();
-    } else if (_invariantNodes[i]->canBeReplaced()) {
-      [[maybe_unused]] const bool wasReplaced =
-          _invariantNodes[i]->replace();
-      assert(wasReplaced);
-      _invariantNodes[i]->deactivate();
-      std::swap(_invariantNodes[i], _invariantNodes.back());
-      _invariantNodes.pop_back();
+      continue;
     }
+    if (_invariantNodes[invIndex]->canBeReplaced()) {
+      [[maybe_unused]] const bool wasReplaced =
+          _invariantNodes[invIndex]->replace();
+      assert(wasReplaced);
+      _invariantNodes[invIndex]->deactivate();
+      std::swap(_invariantNodes[invIndex], _invariantNodes.back());
+      _invariantNodes.pop_back();
+      continue;
+    }
+    ++invIndex;
   }
 
   for (const auto& vNode : unusedOutputVars) {

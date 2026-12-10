@@ -77,14 +77,10 @@ void ArrayVarElementNode::updateState() {
     indexIsSupported[index] = true;
   }
   for (size_t i = 0; i < dynamicInputVarNodes().size(); ++i) {
-    if (indexIsSupported[i]) {
-      continue;
-    }
     for (size_t j = i + 1; j < dynamicInputVarNodes().size(); ++j) {
-      if (indexIsSupported[j] &&
-          &dynamicInputVarNode(i) == &dynamicInputVarNode(j)) {
-        indexIsSupported[i] = true;
-        break;
+      if (dynamicInputVarNode(i) == dynamicInputVarNode(j)) {
+        indexIsSupported[i] = indexIsSupported[i] || indexIsSupported[j];
+        indexIsSupported[j] = indexIsSupported[i];
       }
     }
   }
@@ -94,15 +90,9 @@ void ArrayVarElementNode::updateState() {
   for (size_t i = 1; i < dynamicInputVarNodes().size(); ++i) {
     if (indexIsSupported[i]) {
       prevVarNode = _dynamicInputVarNodes[i];
-      continue;
+    } else {
+      replaceDynamicInputVarNode(dynamicInputVarNode(i), prevVarNode);
     }
-    for (size_t j = i + 1; j < dynamicInputVarNodes().size(); ++j) {
-      if (!indexIsSupported[j] &&
-          dynamicInputVarNode(i) == dynamicInputVarNode(j)) {
-        indexIsSupported[j] = true;
-      }
-    }
-    replaceDynamicInputVarNode(dynamicInputVarNode(i), prevVarNode);
   }
 }
 bool ArrayVarElementNode::constrainsOutput(const VarNode&) const {
